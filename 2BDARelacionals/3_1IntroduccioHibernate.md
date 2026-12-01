@@ -196,9 +196,10 @@ private static void mostraEmpleat(EntityManagerFactory emf, String nif) {
 - **`empleat.getDepartament()`** accedix al departament associat. L'expressió `condició ? valorSiCert : valorSiFals` tria entre el text `Sense departament` i el nom del departament. Consultem el nom abans de tancar el gestor perquè Hibernate pot necessitar llegir-lo de SQLite en eixe moment.
 - **`System.out.printf()`** col·loca el nom de l'empleat i el del departament en els dos `%s`. El `%n` acaba la línia.
 
-Dins del `try` del `main`, just després de `comprovaConnexio(emf);`, afig:
+Afig la consulta de Jaume. En acabar este pas, dins del `try` del `main` han de quedar estes dues crides:
 
 ```java
+comprovaConnexio(emf);
 mostraEmpleat(emf, "333333333");
 ```
 
@@ -248,7 +249,16 @@ En el codi, `tx` és l'objecte `EntityTransaction` que retorna `em.getTransactio
 
 Si hi ha un error durant l'alta, el `catch` comprova si la transacció continua activa i fa `rollback()` si cal. `throw error` comunica l'error a qui ha cridat el mètode. El `try` exterior tanca el gestor.
 
-En el `try` del `main`, afig `guardaEmpleat(emf, nifPepe);` just després de la declaració de `nifPepe`. El valor de `nifPepe` es rep en el paràmetre `nif` del mètode. En executar el programa amb les dades inicials, busca l'`INSERT`. Els `?` indiquen on JDBC rep els valors de la sentència. Si tornes a executar el programa, la comprovació del NIF evita duplicar la fila.
+Crida `guardaEmpleat(emf, nifPepe)` perquè l'alta s'execute. El mètode rep el valor de `nifPepe` en el paràmetre `nif`. En acabar este pas, el contingut del `try` del `main` ha de quedar així:
+
+```java
+comprovaConnexio(emf);
+mostraEmpleat(emf, "333333333");
+String nifPepe = "555555555";
+guardaEmpleat(emf, nifPepe);
+```
+
+Torna a executar el programa. Si Pepe encara no existix, voràs l'`INSERT`. Els `?` indiquen on JDBC rep els valors de la sentència. Si tornes a executar el programa, la comprovació del NIF evita duplicar la fila.
 
 ### Comprovació en SQLite
 
@@ -273,11 +283,32 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
        this.departament = departament;
    }
    ```
-2. En `Practica.java`, crea el mètode `canviaDepartament(EntityManagerFactory emf, String nif)`. Reutilitza de `guardaEmpleat()` el `try` exterior que obri el gestor, les línies que obtenen i inicien la transacció, el `commit()` i el `catch` que fa `rollback()` si la transacció continua activa. En el mètode nou, substituïx el bloc `if` de la inserció per estes operacions, just abans de `tx.commit()`:
+2. En `Practica.java`, afig este mètode i completa els tres comentaris abans d'executar-lo. Substituïx els dos valors `null` inicials per les crides a `find()`. El mètode ja inclou la gestió de la transacció.
 
-   - Busca Pepe amb `em.find(Empleat.class, nif)` i Recursos Humans amb `em.find(Departament.class, 1)`.
-   - Si algun dels dos resultats és `null`, llança una excepció. El `catch` s'encarregarà de revertir la transacció.
-   - Si els trobes, crida `empleat.setDepartament(departament)` amb els objectes que acabes de recuperar. En arribar al `commit()`, Hibernate guardarà el canvi.
+   ```java
+   private static void canviaDepartament(EntityManagerFactory emf, String nif) {
+       try (EntityManager em = emf.createEntityManager()) {
+           EntityTransaction tx = em.getTransaction();
+           tx.begin();
+           try {
+               Empleat empleat = null; // 1. Recupera l'empleat pel seu NIF.
+               Departament departament = null; // 2. Recupera Recursos Humans (id 1).
+
+               if (empleat == null || departament == null) {
+                   throw new IllegalStateException("Falta l'empleat o el departament");
+               }
+
+               // 3. Assigna el departament a l'empleat amb el setter.
+               tx.commit();
+           } catch (RuntimeException error) {
+               if (tx.isActive()) {
+                   tx.rollback();
+               }
+               throw error;
+           }
+       }
+   }
+   ```
 
 3. En el `try` del `main`, deixa la declaració i les crides en este orde. L'última obri un gestor nou i torna a llegir Pepe després del canvi.
 
