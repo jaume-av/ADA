@@ -1,5 +1,5 @@
 ---
-title: "3.1. Introducció i pràctica guiada"
+title: "3.1. Introducció Hibernate i JPA"
 parent: "3. Persistència amb JPA i Hibernate"
 grand_parent: Persistència en Base de Dades
 layout: default
@@ -8,11 +8,13 @@ nav_order: 10
 
 # 3.1. Introducció i pràctica guiada
 
-En JDBC, per saber on treballa Jaume Valls, consultàvem la taula `Empleats` i buscàvem el departament associat. En Java ens interessa obtindre un objecte `Empleat` que tinga una referència al seu `Departament`. Així podem preguntar a l'empleat a quin departament pertany.
 
-En la pràctica, el programa buscarà Jaume per NIF amb un mètode anomenat `find()`. **JPA** (*Jakarta Persistence*, abans *Java Persistence API*) és l'estàndard que definix eixe mètode i què ha de retornar. **Hibernate** fa la consulta a SQLite i crea l'objecte `Empleat` amb les dades de la fila. Anomenem **ORM** una eina com Hibernate, que convertix files en objectes i guarda en les taules els canvis que fem en eixos objectes.
+Amb JDBC, per saber a quin departament pertany un empleat, escrivíem una consulta SQL i llegíem el resultat. Ara volem recuperar un objecte `Empleat` i consultar el seu departament a través de l’atribut `departament`.
 
-### Arquitectura en un colp d'ull
+Per buscar un empleat pel seu NIF, el programa crida `find()`, un mètode definit per **JPA** (*Jakarta Persistence*, abans *Java Persistence API*). **Hibernate** executa la consulta a SQLite i crea l’objecte `Empleat` amb les dades de la fila. Hibernate és una eina de **mapatge objecte-relacional** (ORM): relaciona els objectes Java amb les taules i permet llegir i guardar les seues dades.
+
+
+### Arquitectura basica de dades amb Hibernate
 
 Per consultar un empleat, el programa usa un **`EntityManager`**. És l'objecte que rep peticions com «busca l'empleat amb este NIF». Hibernate resol la petició amb SQL i usa el controlador JDBC per comunicar-se amb SQLite.
 
@@ -30,9 +32,9 @@ persistence.xml → configuració de Hibernate → EntityManagerFactory
 EntityManagerFactory → crea un EntityManager quan el programa li ho demana
 ```
 
-Ho comprovarem en tres operacions: consultar **Jaume Valls**, donar d'alta **Pepe Aragó** i traslladar-lo de Desenvolupament a Recursos Humans.
+Ho comprovarem en tres operacions: consultar **Jaume Valls**, donar d'alta **Pepe Aragó** i traslladar-lo de **Desenvolupament** a **Recursos Humans**.
 
-## 1. Posada en marxa del projecte
+## 1. Projecte Guiat
 
 1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El `pom.xml` indica quines biblioteques necessita el projecte, entre elles Hibernate i el controlador JDBC de SQLite.
 2. Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`. El programa busca la base de dades en eixa carpeta.
