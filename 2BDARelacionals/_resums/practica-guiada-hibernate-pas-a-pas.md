@@ -1,12 +1,24 @@
 # Pràctica guiada de Hibernate pas a pas
 
-### 1.- Obri el projecte i prova la connexió
+## 1.- Posada en marxa del projecte
 
 - Descomprimix `hibernate-empresa-guiat.zip`. Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior.
 - Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`.
 - Comprova que apareix `Connexió correcta. Empleats: 6`. La plantilla només compta les files inicials.
 
-### 2.- Prepara la inserció
+## 2.- Mapatge d’Empleat i Departament
+
+En `src/main/java/ada/empresa/Empleat.java`, localitza el camp que representa el departament:
+
+```java
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "IdDepartament")
+private Departament departament;
+```
+
+`@ManyToOne` indica que diversos empleats poden pertànyer al mateix departament. `@JoinColumn` indica que l'identificador es guarda en `Empleats.IdDepartament`. Prediu quin valor es guardarà per a Desenvolupament abans de fer la inserció.
+
+## 3.- Inserció d’un empleat
 
 En `Practica.java`, afig este import damunt de la classe:
 
@@ -14,15 +26,13 @@ En `Practica.java`, afig este import damunt de la classe:
 import jakarta.persistence.EntityTransaction;
 ```
 
-Dins de la classe `Practica`, damunt del `main`, declara el NIF de Vicent:
+Dins de la classe `Practica`, damunt del `main`, declara el NIF de Pau:
 
 ```java
 private static final String NIF = "555555555";
 ```
 
-### 3.- Guarda Vicent
-
-Afig este mètode dins de la classe `Practica`, fora del `main` i dels altres mètodes. Busca el departament `2`, que és Desenvolupament, i guarda Vicent si el NIF encara no existix.
+Afig este mètode dins de la classe `Practica`, fora del `main` i dels altres mètodes. Busca el departament `2`, que és Desenvolupament, i guarda Pau si el NIF encara no existix.
 
 ```java
 private static void guardaEmpleat(EntityManagerFactory emf) {
@@ -36,7 +46,7 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
                     throw new IllegalStateException("Falta el departament amb identificador 2");
                 }
 
-                Empleat empleat = new Empleat(NIF, "Vicent", "Ferrandis Roig", 2200.0, departament);
+                Empleat empleat = new Empleat(NIF, "Pau", "Ferrandis Roig", 2200.0, departament);
                 em.persist(empleat);
             }
             tx.commit();
@@ -57,9 +67,9 @@ comprovaConnexio(emf);
 guardaEmpleat(emf);
 ```
 
-Executa el programa. Si Vicent encara no estava guardat, voràs l'`INSERT`.
+Executa el programa. Si Pau encara no estava guardat, voràs l'`INSERT`.
 
-### 4.- Recupera Vicent
+## 4.- Lectura de l’empleat i del seu departament
 
 Afig este mètode al costat de `guardaEmpleat()`. Obri un altre `EntityManager` per llegir la fila que hem guardat.
 
@@ -82,9 +92,9 @@ guardaEmpleat(emf);
 mostraEmpleat(emf);
 ```
 
-Executa el programa i comprova que apareix `Vicent treballa a Desenvolupament`.
+Executa el programa i comprova que apareix `Pau treballa a Desenvolupament`.
 
-### 5.- Afig el setter del departament
+## 5.- Actualització d’una relació N:1 amb JPA
 
 En `src/main/java/ada/empresa/Empleat.java`, afig este mètode dins de la classe:
 
@@ -94,9 +104,7 @@ public void setDepartament(Departament departament) {
 }
 ```
 
-### 6.- Canvia Vicent de departament
-
-Torna a `Practica.java` i afig este mètode fora dels altres mètodes. Busca Vicent i Recursos Humans, que té l'identificador `1`. Quan confirmes la transacció, Hibernate guarda el canvi de l'empleat gestionat.
+Torna a `Practica.java` i afig este mètode fora dels altres mètodes. Busca Pau i Recursos Humans, que té l'identificador `1`. Quan confirmes la transacció, Hibernate guarda el canvi de l'empleat gestionat.
 
 ```java
 private static void canviaDepartament(EntityManagerFactory emf) {
@@ -107,7 +115,7 @@ private static void canviaDepartament(EntityManagerFactory emf) {
             Empleat empleat = em.find(Empleat.class, NIF);
             Departament departament = em.find(Departament.class, 1);
             if (empleat == null || departament == null) {
-                throw new IllegalStateException("Falta Vicent o el departament de Recursos Humans");
+                throw new IllegalStateException("Falta Pau o el departament de Recursos Humans");
             }
 
             empleat.setDepartament(departament);
@@ -131,9 +139,9 @@ canviaDepartament(emf);
 mostraEmpleat(emf);
 ```
 
-Executa el programa. Si Vicent estava en Desenvolupament, voràs l'`UPDATE`. La lectura final ha de mostrar `Vicent treballa a Recursos Humans`.
+Executa el programa. Si Pau estava en Desenvolupament, voràs l'`UPDATE`. La lectura final ha de mostrar `Pau treballa a Recursos Humans`.
 
-### 7.- Comprova el resultat en SQLite
+### Comprovació en SQLite
 
 Obri `empresa.sqlite` amb el client que uses per a SQLite i executa:
 
@@ -143,8 +151,8 @@ FROM Empleats
 WHERE NIF = '555555555';
 ```
 
-Ha d'aparéixer una sola fila amb `Vicent` i `IdDepartament = 1`.
+Ha d'aparéixer una sola fila amb `Pau` i `IdDepartament = 1`.
 
-### 8.- Recupera les dades inicials si vols repetir
+## Restauració de les dades inicials
 
 Para el programa i tanca la connexió del client SQLite. Canvia el nom de la base de treball `empresa.sqlite`. Fes una còpia d'`empresa-inicial.sqlite` i posa a la còpia el nom `empresa.sqlite`. Si vols observar la inserció abans del trasllat, comenta temporalment la crida a `canviaDepartament(emf);`.

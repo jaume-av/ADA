@@ -8,36 +8,37 @@ nav_order: 10
 
 # 3.1. Introducció i pràctica guiada
 
-## 1. Què volem fer?
+En JDBC, per donar d'alta un empleat, preparàvem un `INSERT` i li passàvem els valors de cada columna. En esta pràctica guardarem **Pau Ferrandis Roig** en Desenvolupament a partir d'un objecte Java. Després el recuperarem i li canviarem el departament. En cada operació comprovarem què ha fet Hibernate llegint l'SQL de la consola i les dades que han quedat en SQLite.
 
-Volem guardar **Vicent Ferrandis Roig** com a empleat de Desenvolupament. En els exercicis de JDBC, hauríem escrit un `INSERT` i li hauríem passat les dades de Vicent i l'identificador del departament. Amb els valors posats directament, la sentència seria esta:
+## 1. Posada en marxa del projecte
 
-```sql
-INSERT INTO Empleats (NIF, Nom, Cognoms, Salari, IdDepartament)
-VALUES ('555555555', 'Vicent', 'Ferrandis Roig', 2200.0, 2);
+Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El `pom.xml` declara les biblioteques del projecte, entre elles Hibernate i el controlador JDBC de SQLite.
+
+Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`. En este punt, el programa només fa una consulta de recompte per comprovar la connexió. L'última línia que escriu és:
+
+```text
+Connexió correcta. Empleats: 6
 ```
 
-La columna `IdDepartament` guarda el número `2`. En Java, podem representar eixa mateixa relació amb una referència: l'atribut `Empleat.departament` conté un objecte `Departament`. Així, a partir d'un empleat podem consultar el nom del seu departament. Esta diferència entre una referència Java i una clau forana és un exemple del **desfasament objecte-relacional**.
+## 2. Mapatge d'Empleat i Departament
 
-### Com relacionem la classe i la taula?
+Per guardar Pau en Desenvolupament, amb JDBC passaríem el número `2` a la columna `Empleats.IdDepartament`. En Java podem fer que l'atribut `Empleat.departament` continga un objecte `Departament`. Així, una vegada recuperat l'empleat, podem consultar el nom del seu departament. La diferència entre una referència d'objecte i una clau forana és un exemple del **desfasament objecte-relacional**.
 
-En el projecte que descarregaràs, les classes `Empleat` i `Departament` ja tenen les anotacions que expliquen com es corresponen amb les taules.
+El **mapatge** descriu com es correspon una representació amb l'altra. La classe `Empleat` porta `@Entity` perquè JPA puga guardar-ne i recuperar-ne els objectes, `@Table(name = "Empleats")` per indicar la taula i `@Id` en el camp `nif` per indicar la clau primària. En el mateix fitxer, la relació es declara així:
 
-| Anotació en `Empleat` | Què indica en este exemple |
-| --- | --- |
-| `@Entity` | Els objectes d'esta classe es poden guardar i recuperar. Una classe preparada d'esta manera s'anomena **entitat**. |
-| `@Table(name = "Empleats")` | Els objectes es guarden com a files de la taula `Empleats`. |
-| `@Id` en el camp `nif` | El NIF identifica cada empleat. |
-| `@ManyToOne` en el camp `departament` | Molts empleats poden pertànyer al mateix departament. |
-| `@JoinColumn(name = "IdDepartament")` | El número del departament es guarda en la columna `IdDepartament` d'`Empleats`. |
+```java
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "IdDepartament")
+private Departament departament;
+```
 
-Això és el **mapatge objecte-relacional**. **JPA** (*Jakarta Persistence*) definix les anotacions i les operacions que podem fer amb les entitats. **Hibernate ORM** és l'eina que les implementa en el projecte. Quan guardem Vicent, Hibernate llig el mapatge, obté l'identificador del seu departament i genera l'`INSERT`. Després l'executa a través de JDBC, el mecanisme de connexió amb la base de dades que ja hem usat.
+`@ManyToOne` indica que diversos empleats poden pertànyer al mateix departament. `@JoinColumn` indica que l'identificador del departament s'ha de guardar en `Empleats.IdDepartament`.
 
-### Estructura i dades inicials
+**JPA** és l'especificació que definix estes anotacions i les operacions amb entitats. **Hibernate ORM** és el motor que les implementa en el projecte. Quan guardem l'empleat, Hibernate llig el mapatge, obté l'identificador del departament i envia l'`INSERT` a SQLite a través de JDBC.
 
-El projecte porta les taules dels exercicis de JDBC. `Departaments.IdDepartament` i `Empleats.NIF` són les claus primàries. `Empleats.IdDepartament` és la clau forana que apunta a `Departaments.IdDepartament`.
+### Dades inicials
 
-El NIF es declara com a `VARCHAR(9)` i es guarda com a text. Els identificadors de departament són enters i el salari es guarda en una columna `REAL`.
+`Departaments.IdDepartament` i `Empleats.NIF` són les claus primàries. `Empleats.IdDepartament` és la clau forana que apunta a `Departaments.IdDepartament`. El NIF es declara com a `VARCHAR(9)` i es guarda com a text. Els identificadors de departament són enters i la columna `Salari` és de tipus `REAL`. El fitxer `empresa.sql` inclou l'estructura i les dades inicials.
 
 **Departaments**
 
@@ -58,53 +59,15 @@ El NIF es declara com a `VARCHAR(9)` i es guarda com a text. Els identificadors 
 | 333333333 | Jaume | Valls Abad | 3000,75 | 2 |
 | 444444444 | Sergi | Navarro Pérez | 2000,00 | 3 |
 
-Vicent encara no apareix entre les dades inicials. Eixa serà la fila que crearàs. El fitxer `empresa.sql` del projecte conté el `CREATE TABLE` de les dues taules i els `INSERT` que les omplin.
+Busca Desenvolupament en la primera taula. Prediu quin valor quedarà en `IdDepartament` quan inserim Pau, que encara no figura entre els sis empleats inicials.
 
-## 2. Com li demanem a Hibernate que guarde Vicent?
+## 3. Inserció d'un empleat
 
-El programa usa un **`EntityManager`** per buscar i guardar entitats. En el codi, la variable `em` representa este gestor. Quan el gestor recupera una entitat o li indiquem que en guarde una de nova, la incorpora al seu **context de persistència**. És el conjunt d'objectes que té sota control i dels quals pot detectar els canvis.
+Per buscar un departament o guardar un empleat usem un **`EntityManager`**. És l'objecte de JPA amb què el programa fa operacions sobre les entitats. En el codi li diem `em`. Cada gestor manté el seu **context de persistència**, que és el conjunt d'objectes que té sota control en eixe moment.
 
-Per guardar Vicent, el codi fa estes tres operacions:
+### D'on ix l'EntityManager?
 
-```java
-Departament departament = em.find(Departament.class, 2);
-Empleat vicent = new Empleat("555555555", "Vicent", "Ferrandis Roig", 2200.0, departament);
-em.persist(vicent);
-```
-
-1. **Busca el departament.** `find(Departament.class, 2)` demana el departament amb clau primària `2`. Així obtenim l'objecte que representa Desenvolupament.
-2. **Crea Vicent.** El constructor rep les dades de l'empleat i l'objecte `departament`. En eixe moment, Vicent és un objecte Java nou.
-3. **Indica que s'ha de guardar.** Amb `persist(vicent)`, el gestor incorpora l'empleat al context de persistència. Hibernate ja sap de quina entitat ha de preparar la inserció.
-
-L'escriptura es fa dins d'una **transacció**, que permet confirmar o revertir els canvis d'una operació. El programa la inicia amb `begin()`. En este exemple, quan crida `commit()`, Hibernate envia l'`INSERT` pendent i es confirma la transacció. Si l'operació falla i la transacció continua activa, el programa fa `rollback()` per revertir-la.
-
-**Fixa't en el canvi.** Al constructor li hem passat l'objecte `departament`. En la fila d'`Empleats`, Hibernate guardarà el seu identificador, `2`.
-
-## 3. Obri el projecte i comprova la connexió
-
-El projecte ja inclou el mapatge d'`Empleat` i `Departament`, la configuració de Hibernate i la base de dades. El `main` inicial comprova la connexió. Tu hi afegiràs els mètodes per guardar, recuperar i modificar Vicent.
-
-1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip).
-2. Obri el fitxer `pom.xml` amb IntelliJ com a projecte Maven i usa un JDK 17 o posterior. El `pom.xml` indica quines biblioteques necessita el projecte, entre elles Hibernate i el controlador de SQLite.
-3. Obri `src/main/java/ada/empresa/Practica.java` i prem el triangle verd del mètode `main`. El directori de treball ha de ser la carpeta on estan `pom.xml` i `empresa.sqlite`. És allí on el programa busca la base de dades.
-
-La plantilla executa un `SELECT COUNT(*)` sobre `Empleats` i mostra:
-
-```text
-Connexió correcta. Empleats: 6
-```
-
-La consulta només compta les files que ja hi ha. Si veus eixe resultat, pots començar a escriure la pràctica.
-
-### D'on ix el gestor?
-
-Ja sabem què fa un `EntityManager`. En la plantilla n'usem un per comprovar la connexió. Després n'obrirem un per guardar Vicent i un altre per recuperar-lo. Per crear-los, JPA ens dona una **`EntityManagerFactory`**. És una fàbrica perquè la seua funció és crear gestors. El programa la prepara una sola vegada i la passa als mètodes que la necessiten.
-
-`Persistence.createEntityManagerFactory("empresa")` crea la fàbrica i inicia Hibernate amb la configuració que li correspon. La guardem en la variable `emf`. El nom `"empresa"` ix de `persistence.xml`, el fitxer que indica que el programa usa Hibernate, quines classes són entitats i com connectar-se a SQLite. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**.
-
-En el projecte, el fitxer està en `src/main/resources/META-INF/persistence.xml`. `src/main/resources` conté els fitxers que Maven posa a disposició del programa quan s'executa. JPA busca `persistence.xml` dins de la carpeta `META-INF` per convenció. Pots obrir el fitxer i buscar `name="empresa"` per veure d'on ix el nom que apareix en el codi.
-
-Este és el `main`, el punt d'entrada de `Practica.java`:
+El `main` crea una **`EntityManagerFactory`**, una fàbrica que obri un gestor cada vegada que li demanem `createEntityManager()`. Amb una sola fàbrica podem guardar l'empleat amb un gestor i recuperar-lo després amb un altre.
 
 ```java
 public static void main(String[] args) {
@@ -114,19 +77,17 @@ public static void main(String[] args) {
 }
 ```
 
-El `try (...)` manté la fàbrica disponible mentre s'executen les operacions del programa. Quan s'acaba el bloc, Java la tanca automàticament.
+`Persistence.createEntityManagerFactory("empresa")` inicialitza Hibernate amb la configuració anomenada `empresa`. El nom ix de `src/main/resources/META-INF/persistence.xml`. Maven inclou els fitxers de `src/main/resources` quan executem el projecte, i `META-INF/persistence.xml` és la ruta on JPA busca la configuració. El fitxer indica quin proveïdor s'utilitza, quines classes són entitats i com es connecta a SQLite. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**. El `try (...)` tanca la fàbrica quan ix d'eixe bloc.
 
-## 4. Guarda Vicent dins d'una transacció
+### Codi de la inserció
 
-En `Practica.java`, importa `jakarta.persistence.EntityTransaction`. Dins de la classe, just damunt del `main`, declara el NIF que usaran els mètodes de la pràctica.
+En `Practica.java`, afig `import jakarta.persistence.EntityTransaction;` amb la resta d'imports. Dins de la classe, damunt del `main`, declara la constant:
 
 ```java
 private static final String NIF = "555555555";
 ```
 
-Escriu el mètode següent dins de la classe `Practica`, fora del `main` i de `comprovaConnexio()`. Després, afig la crida `guardaEmpleat(emf);` dins del `try` del `main`, just després de `comprovaConnexio(emf);`.
-
-Quan cridem `guardaEmpleat(emf)`, el mètode usa la fàbrica per crear el gestor amb `emf.createEntityManager()`. Amb `em.getTransaction()` obté la transacció i la guarda en la variable `tx`. La configuració de la pràctica, `RESOURCE_LOCAL`, permet que el programa gestione directament esta transacció.
+Afig el mètode següent dins de la classe, fora del `main` i de `comprovaConnexio()`. El mètode obri un gestor i inicia una **transacció** amb `begin()`. La transacció és el que ens permet confirmar els canvis amb `commit()` o revertir-los amb `rollback()`. En este projecte la unitat usa `RESOURCE_LOCAL`, així que és el nostre codi qui controla eixos passos.
 
 ```java
 private static void guardaEmpleat(EntityManagerFactory emf) {
@@ -140,7 +101,7 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
                     throw new IllegalStateException("Falta el departament amb identificador 2");
                 }
 
-                Empleat empleat = new Empleat(NIF, "Vicent", "Ferrandis Roig", 2200.0, departament);
+                Empleat empleat = new Empleat(NIF, "Pau", "Ferrandis Roig", 2200.0, departament);
                 em.persist(empleat);
             }
             tx.commit();
@@ -154,18 +115,23 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
 }
 ```
 
-En el codi complet, hi ha dues comprovacions abans de la inserció:
+Fixa't en les tres operacions centrals. `find(Departament.class, 2)` recupera Desenvolupament. El constructor crea l'empleat i rep l'objecte `departament`. `persist(empleat)` indica que l'empleat és nou i l'incorpora al context. En este exemple, Hibernate envia l'`INSERT` quan confirmem la transacció. La comprovació prèvia del NIF permet tornar a executar el programa sense duplicar la fila. Si la transacció falla i encara està activa, el `catch` la revertix.
 
-- Si `find(Empleat.class, NIF)` troba Vicent, el mètode se salta la inserció. Així podem executar el projecte més d'una vegada amb la mateixa base.
-- Si Vicent és nou, el mètode busca Desenvolupament. Si eixe departament falta, llança una excepció. El bloc `catch` revertix la transacció si encara està activa i comunica l'error. El `try (...)` exterior tanca el gestor.
+### Comprovació de la inserció
 
-Torna a executar el programa. Després del recompte inicial i dels `SELECT` de comprovació, ha d'aparéixer un `INSERT` en la consola. Els `?` són paràmetres que Hibernate envia a JDBC. Comprova que el NIF `555555555` figura en `Empleats` i que la seua clau forana val `2`. Si tornes a executar-lo amb la mateixa base, el recompte inicial serà `7` i el mètode no repetirà l'`INSERT`.
+Dins del `try` del `main`, afig `guardaEmpleat(emf);` després de `comprovaConnexio(emf);`. Executa el programa amb les dades inicials i localitza l'`INSERT`. Els `?` de la sentència són els paràmetres que el controlador JDBC rep per separat.
 
-## 5. Recupera Vicent i mostra on treballa
+En un client SQLite, obri `empresa.sqlite` i executa esta consulta. Ha de retornar Pau i el valor `2`.
 
-Afig a `Practica.java` el mètode següent, fora dels altres mètodes. En el `main`, crida `mostraEmpleat(emf);` just després de `guardaEmpleat(emf);`. En executar-lo, comprova que després dels `SELECT` apareix `Vicent treballa a Desenvolupament`.
+```sql
+SELECT Nom, IdDepartament
+FROM Empleats
+WHERE NIF = '555555555';
+```
 
-Quan cridem `mostraEmpleat(emf)`, el gestor anterior ja està tancat. Este mètode n'obri un de nou i torna a buscar Vicent per NIF. Així comprovem que l'empleat ha quedat guardat en SQLite.
+## 4. Lectura de l'empleat i del seu departament
+
+Una vegada confirmada la inserció, podem comprovar des de Java que la fila està en SQLite. El mètode següent obri un altre `EntityManager`, busca l'empleat pel seu NIF i mostra el nom del departament. Afig-lo a `Practica.java` i, dins del `try` del `main`, crida `mostraEmpleat(emf);` després de `guardaEmpleat(emf);`.
 
 ```java
 private static void mostraEmpleat(EntityManagerFactory emf) {
@@ -178,33 +144,29 @@ private static void mostraEmpleat(EntityManagerFactory emf) {
 }
 ```
 
-`getDepartament()` permet accedir al departament. En el mapatge de la relació, `LAZY` permet que Hibernate n'ajorne la lectura fins que necessitem les dades. Per això consultem el nom dins del bloc que manté el gestor obert. Si l'empleat no té departament, el programa mostra `Sense departament`.
+La relació del punt 2 porta `fetch = FetchType.LAZY`. Això permet que Hibernate ajorne la lectura del departament fins que en necessitem les dades. Per això consultem el nom abans de tancar el gestor. En executar el programa, busca els `SELECT` i comprova l'eixida:
 
-## 6. Canvia Vicent de departament
+```text
+Pau treballa a Desenvolupament
+```
 
-Ara modificaràs un empleat que ja existix. Quan `find()` el retorna, l'empleat ja està gestionat. Si li assignes un altre departament dins de la transacció, Hibernate pot detectar el canvi i actualitzar la clau forana quan la confirmes.
+## 5. Actualització d'una relació N:1 amb JPA
 
-1. En `src/main/java/ada/empresa/Empleat.java`, afig un mètode `setDepartament(Departament departament)` que assigne el valor a l'atribut.
-2. En `src/main/java/ada/empresa/Practica.java`, afig un mètode `canviaDepartament(EntityManagerFactory emf)`. Reutilitza el patró de transacció de `guardaEmpleat()`. Busca Vicent pel NIF i Recursos Humans per l'identificador `1`. Si alguna fila falta, llança una excepció. Si trobes les dues files, assigna el departament amb el setter i confirma la transacció.
-3. En el `main`, crida el nou mètode entre `guardaEmpleat(emf)` i `mostraEmpleat(emf)`. Torna a executar el programa. Si Vicent estava en Desenvolupament, voràs un `UPDATE` i el missatge `Vicent treballa a Recursos Humans`.
-4. Comprova amb un client SQLite que esta consulta retorna Vicent amb `IdDepartament = 1`.
+Canvia el departament de Pau a Recursos Humans. En esta operació, `find()` recupera un empleat que ja existix i el deixa gestionat pel context. Quan canviem el departament dins de la transacció, Hibernate pot detectar el canvi i actualitzar la clau forana.
 
-   ```sql
-   SELECT Nom, IdDepartament
-   FROM Empleats
-   WHERE NIF = '555555555';
-   ```
+1. En `Empleat.java`, afig un mètode `setDepartament(Departament departament)` que assigne el valor a l'atribut.
+2. En `Practica.java`, escriu `canviaDepartament(EntityManagerFactory emf)` seguint el patró de transacció de `guardaEmpleat()`. Busca Pau pel NIF i Recursos Humans per l'identificador `1`. Si falta alguna fila, llança una excepció. Si existixen les dues, assigna el departament amb el setter i confirma la transacció.
+3. En el `main`, posa `canviaDepartament(emf);` entre `guardaEmpleat(emf);` i `mostraEmpleat(emf);`. En la primera execució del canvi, localitza l'`UPDATE` i comprova que es mostra `Pau treballa a Recursos Humans`.
+4. Repetix la consulta SQL del punt 3. Ara la mateixa fila ha de tindre `IdDepartament = 1`.
 
-**Raona.** Quina instrucció Java ha canviat el departament? Quina columna guarda eixa relació? Per què el canvi s'ha guardat encara que el mètode no torna a cridar `persist()`?
+**Raona.** En la inserció has usat `persist()`. Per què en l'actualització n'hi ha hagut prou amb canviar l'atribut i confirmar la transacció?
 
-## 7. Torna a començar amb les dades inicials
+## Restauració de les dades inicials
 
-El programa guarda els canvis en `empresa.sqlite`. Si vols tornar a veure l'`INSERT` des del principi, para el programa i tanca la connexió del client SQLite si la tens oberta. En la carpeta del `pom.xml`, canvia el nom de la base de treball `empresa.sqlite` per conservar-la. Fes una còpia d'`empresa-inicial.sqlite` i posa a la còpia el nom `empresa.sqlite`.
+Per repetir la inserció, para el programa i tanca el client SQLite si té oberta la base. Renomena `empresa.sqlite` per guardar la teua còpia de treball. Copia `empresa-inicial.sqlite` al mateix directori i posa a la còpia el nom `empresa.sqlite`. Si ja has completat tots els passos, comenta temporalment la crida a `canviaDepartament(emf);` per observar la inserció i la lectura abans del trasllat.
 
-Si ja has acabat el canvi de departament i vols observar la inserció i la lectura per separat, comenta temporalment la crida a `canviaDepartament(emf);` que vas afegir al `main`. Torna a activar-la per observar l'`UPDATE`.
+## Pas a Spring Boot
 
-### Quan passem a Spring Boot
-
-Reprendrem el canvi de departament quan fem l'API REST. Spring pot preparar la infraestructura de JPA, oferir repositoris i gestionar la transacció amb `@Transactional`. Hibernate continuarà aplicant el mapatge i guardant el canvi de l'entitat.
+Quan fem l'API REST, reprendrem el canvi de departament. Spring Boot prepararà la infraestructura de JPA i Spring Data JPA oferirà els repositoris. El servei podrà delimitar la transacció amb `@Transactional`. Hibernate continuarà aplicant el mapatge i guardant el canvi de l'entitat.
 
 Continua amb [JPA i el mapatge de relacions]({% link 2BDARelacionals/3_2JPA.md %}) o consulta l'[annex de configuració]({% link 2BDARelacionals/3AnnexHibernate.md %}).

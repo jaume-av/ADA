@@ -136,7 +136,7 @@ List<Empleat> empleatsDelDepartament = em.createQuery("""
     .getResultList();
 ```
 
-`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaume i Marta. Si ja has inserit Vicent en eixe departament des de la pràctica, també apareixerà en la llista.
+`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaume i Marta. Si ja has inserit Pau en eixe departament des de la pràctica, també apareixerà en la llista.
 
 ### JPQL i HQL
 
