@@ -1,6 +1,6 @@
 ---
 title: "Annex. Configuració de Hibernate amb SQLite"
-parent: "4. Persistència amb JPA i Hibernate"
+parent: "3. Persistència amb JPA i Hibernate"
 grand_parent: Persistència en Base de Dades
 layout: default
 nav_order: 30
@@ -13,7 +13,7 @@ El projecte de la pràctica ja està configurat. Pots seguir estos passos per a 
 Els fitxers mínims per comprovar la configuració es distribuïxen així:
 
 ```text
-hibernate-empresa/
+hibernate-empresa-guiat/
 ├── pom.xml
 ├── empresa.sqlite
 └── src/main/
@@ -37,21 +37,21 @@ Crea un projecte Maven amb JDK 17 o posterior. Configura `maven.compiler.release
 | `org.hibernate.orm:hibernate-community-dialects` | `6.6.59.Final` | Conté `SQLiteDialect`. Usa la mateixa versió que `hibernate-core`. |
 | `org.xerial:sqlite-jdbc` | `3.50.3.0` | Proporciona el controlador JDBC per a obrir el fitxer SQLite. |
 
-Pots copiar les dependències i els connectors de compilació i execució del [pom.xml del projecte](hibernate-empresa/pom.xml). El dialecte de SQLite es distribuïx en el mòdul de dialectes comunitaris de Hibernate. [Dialectes de Hibernate ORM](https://docs.hibernate.org/orm/6.6/dialect/)
+Pots copiar les dependències i els connectors de compilació i execució del `pom.xml` del [projecte guiat](hibernate-empresa-guiat.zip). El dialecte de SQLite es distribuïx en el mòdul de dialectes comunitaris de Hibernate. [Dialectes de Hibernate ORM](https://docs.hibernate.org/orm/6.6/dialect/)
 
 ## 2. Prepara la base de dades
 
-El fitxer de treball es diu `empresa.sqlite` i va al directori del `pom.xml`. Pots copiar-hi la base de dades dels exercicis JDBC una vegada feta l'ampliació de departaments, o executar [empresa.sql](hibernate-empresa/empresa.sql) sobre una base de dades buida. Amb el client de línia d'ordes de SQLite, la segona opció es pot fer així des de la carpeta que conté l'script.
+El fitxer de treball es diu `empresa.sqlite` i va al directori del `pom.xml`. Pots copiar-hi la base de dades dels exercicis JDBC una vegada feta l'ampliació de departaments, o executar l'script `empresa.sql` inclòs en el [projecte guiat](hibernate-empresa-guiat.zip) sobre una base de dades buida. Amb el client de línia d'ordes de SQLite, la segona opció es pot fer així des de la carpeta que conté l'script.
 
 ```bash
 sqlite3 empresa.sqlite < empresa.sql
 ```
 
-L'script crea les dues taules i inserix les files dels exercicis. En el projecte preparat, `src/main/resources/empresa-inicial.sqlite` conté una base creada amb eixe script. La classe `Practica` la copia al directori de treball si allí encara no hi ha cap `empresa.sqlite`.
+L'script crea les dues taules i inserix les files dels exercicis. El projecte preparat ja conté `empresa.sqlite` al costat del `pom.xml`.
 
 ## 3. Declara la unitat de persistència
 
-Crea `src/main/resources/META-INF/persistence.xml`. En el [fitxer de la pràctica](hibernate-empresa/src/main/resources/META-INF/persistence.xml) trobaràs esta configuració:
+Crea `src/main/resources/META-INF/persistence.xml`. El projecte guiat usa esta configuració:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -81,7 +81,7 @@ Crea `src/main/resources/META-INF/persistence.xml`. En el [fitxer de la pràctic
 
 ## 4. Crea les entitats i comprova la connexió
 
-Copia [Empleat.java](hibernate-empresa/src/main/java/ada/empresa/Empleat.java) i [Departament.java](hibernate-empresa/src/main/java/ada/empresa/Departament.java) a `src/main/java/ada/empresa`. Crea en eixa mateixa carpeta el fitxer `ProvaConnexio.java`.
+Copia `Empleat.java` i `Departament.java` del [projecte guiat](hibernate-empresa-guiat.zip) a `src/main/java/ada/empresa`. Crea en eixa mateixa carpeta el fitxer `ProvaConnexio.java`.
 
 ```java
 package ada.empresa;
@@ -112,7 +112,7 @@ mvn compile exec:java
 
 També pots executar la classe des de l'IDE amb el directori del `pom.xml` com a directori de treball.
 
-Amb les dades inicials, veuràs un `SELECT` i el nom `Pep` en la consola. El bloc `try` tanca el gestor i la fàbrica quan acaba. Continua amb la [pràctica guiada]({% link 2BDARelacionals/41IntroduccioHibernate.md %}) per comprovar l'escriptura dins d'una transacció.
+Amb les dades inicials, veuràs un `SELECT` i el nom `Pep` en la consola. El bloc `try` tanca el gestor i la fàbrica quan acaba. Continua amb la [pràctica guiada]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) per comprovar l'escriptura dins d'una transacció.
 
 ### Errors habituals
 

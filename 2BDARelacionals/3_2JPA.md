@@ -1,12 +1,12 @@
 ---
-title: "4.2. JPA i mapatge de relacions"
-parent: "4. Persistència amb JPA i Hibernate"
+title: "3.2. JPA i mapatge de relacions"
+parent: "3. Persistència amb JPA i Hibernate"
 grand_parent: Persistència en Base de Dades
 layout: default
 nav_order: 20
 ---
 
-# 4.2. JPA i mapatge de relacions
+# 3.2. JPA i mapatge de relacions
 
 ## 1. Entitats i atributs
 
@@ -78,6 +78,13 @@ En altres projectes trobaràs estratègies de generació diferents. La tria dep�
 | `UUID` | El proveïdor genera un identificador UUID, per a un atribut de tipus `UUID` o `String`. |
 | `AUTO` | El proveïdor tria l'estratègia segons el tipus de clau i el suport disponible. |
 
+### Què podem reutilitzar amb una altra base de dades
+
+Les entitats, les relacions i les consultes JPQL es poden reutilitzar quan el nou esquema conserva les mateixes taules i columnes. En canviar de motor, revisa el controlador JDBC, la connexió, el dialecte i el script de creació de les taules.
+
+- **Imports monetaris.** En Java pots declarar `BigDecimal preu` amb `@Column(precision = 10, scale = 2, nullable = false)`. En una base que ja existix, l'esquema ha d'aplicar la restricció. PostgreSQL definix eixa columna amb `NUMERIC(10,2)`. SQLite no imposa la precisió ni l'escala només amb eixa declaració.
+- **Fitxers menuts.** En Java pots declarar `byte[] contingut` per guardar-ne els bytes. Amb Hibernate, un esquema pot usar `BLOB` en SQLite i `BYTEA` en PostgreSQL. `@Lob` té una semàntica pròpia. En PostgreSQL, Hibernate l'associa als objectes grans amb `OID`, així que per mapar `BYTEA` usa el camp `byte[]` sense eixa anotació. [Guia de Hibernate ORM](https://docs.hibernate.org/orm/6.6/introduction/html_single/)
+
 ## 2. Context de persistència i transaccions
 
 L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persistència**. Dins del mateix context, una identitat persistent correspon a una sola instància gestionada.
@@ -101,7 +108,7 @@ Amb una unitat de persistència `RESOURCE_LOCAL`, com la del projecte, inicia un
 
 ### Consultes amb JPQL
 
-Quan el criteri és un atribut diferent de la clau primària, pots utilitzar **JPQL**. La consulta usa entitats i atributs Java. Hibernate la traduïx a SQL.
+Pots usar **JPQL** per filtrar, ordenar o combinar entitats. La consulta usa entitats i atributs Java. Hibernate la traduïx a SQL.
 
 ```java
 List<Empleat> empleats = em.createQuery("""
@@ -129,7 +136,7 @@ List<Empleat> empleatsDelDepartament = em.createQuery("""
     .getResultList();
 ```
 
-`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaime i Marta. Si ja has inserit Aina en eixe departament des de la pràctica, també apareixerà en la llista.
+`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaume i Marta. Si ja has inserit Vicent en eixe departament des de la pràctica, també apareixerà en la llista.
 
 ### JPQL i HQL
 
