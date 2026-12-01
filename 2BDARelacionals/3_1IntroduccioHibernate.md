@@ -38,46 +38,46 @@ Reutilitzarem la base de dades d'empresa dels exercicis de JDBC. El fitxer `empr
 
 ### Desfasament objecte-relacional
 
-Amb JDBC, relacionàvem les dues taules en una consulta SQL per obtindre el nom del departament. En Java podem representar la mateixa relació amb una referència: un objecte `Empleat` té un atribut `departament` que apunta a un objecte `Departament`.
+Amb JDBC, **relacionàvem les dues taules en una consulta SQL per obtindre el nom del departament**. En Java podem representar la mateixa relació amb una **referència**: un objecte `Empleat` té un atribut `departament` que apunta a un objecte `Departament`.
 
-En SQLite, la fila de l'empleat guarda el número `2`. En Java, l'objecte `Empleat` té una referència a l'objecte que representa Desenvolupament. Esta diferència entre una **clau forana** i una **referència entre objectes** és un exemple del **desfasament objecte-relacional**.
+En SQLite, la fila de l'empleat guarda el número `2`. En Java, l'objecte `Empleat` té una referència a l'objecte que representa el departament **Desenvolupament**. Esta diferència entre una **clau forana** i una **referència entre objectes** és un exemple del **desfasament objecte-relacional**.
 
 ### Eines ORM, JPA i Hibernate
 
-Una eina de **mapatge objecte-relacional** (ORM) usa informació sobre les classes i les taules per passar d'una representació a l'altra. Quan llig un empleat, pot construir l'objecte Java amb les dades de la fila. Quan ha de guardar el seu departament, pot obtindre l'identificador de l'objecte `Departament` i escriure'l en `Empleats.IdDepartament`.
+Una eina de **mapatge objecte-relacional** (ORM) usa informació sobre les classes i les taules per passar d'una representació a l'altra.     
+Quan llig un empleat, pot construir l'objecte Java amb les dades de la fila. Quan ha de guardar el seu departament, pot obtindre l'identificador de l'objecte `Departament` i escriure'l en `Empleats.IdDepartament`.
 
-**JPA** (*Jakarta Persistence*, abans *Java Persistence API*) és una especificació de Java. Establix unes regles comunes per guardar i recuperar objectes d'una base de dades. Definix, per exemple, l'anotació `@Table`, una indicació que posem damunt d'una classe per dir a quina taula correspon. També definix els mètodes que podem cridar des de Java per buscar o guardar un objecte.
+**JPA** (*Jakarta Persistence*, abans *Java Persistence API*) és una especificació de Java. **Establix unes regles comunes per guardar i recuperar objectes d'una base de dades**. 
 
-**Hibernate ORM** és una biblioteca Java que posem en el projecte perquè faça eixa faena. La biblioteca llig les anotacions de JPA, genera l'SQL i fa servir JDBC per enviar-lo a la base de dades. En el nostre cas, si en `Empleat` posem `@Table(name = "Empleats")`, Hibernate llig eixa anotació i sap que ha de buscar les dades de l'empleat en la taula `Empleats` de SQLite.
+- Definix, per exemple, l'anotació `@Table`, una indicació que posem damunt d'una classe per dir a quina taula correspon. També definix els mètodes que podem cridar des de Java per buscar o guardar un objecte.
+
+**Hibernate ORM** és una **biblioteca Java que posem en el projecte perquè faça eixa feina**. 
+
+La biblioteca llig les anotacions de JPA, genera l'SQL i fa servir JDBC per enviar-lo a la base de dades. 
+
+En el nostre cas, si en `Empleat` posem `@Table(name = "Empleats")`, Hibernate llig eixa anotació i sap que ha de buscar les dades de l'empleat en la taula `Empleats` de SQLite.
 
 ### Arquitectura bàsica de Hibernate
 
-Per buscar un empleat, el programa necessita un objecte a qui demanar-li la consulta. En JPA, eixe objecte és l'**`EntityManager`**, o gestor d'entitats. Una **entitat** és un objecte d'una classe que hem preparat per guardar en la base de dades, com ara `Empleat`. El gestor permet recuperar i guardar eixos objectes. També permet a Hibernate fer el seguiment dels que estan associats al gestor. Així pot detectar el canvi de departament d'un empleat que acabem de recuperar.
+Per buscar un empleat, el programa necessita un objecte a qui demanar-li la consulta. En JPA, eixe objecte és l'**`EntityManager`**, o gestor d'entitats. Una **entitat** és un objecte d'una classe que hem preparat per guardar en la base de dades, com ara `Empleat`. El gestor permet recuperar i guardar eixos objectes. 
 
-En programació, una **fàbrica** és un objecte que té la faena de crear altres objectes. En este projecte, l'`EntityManagerFactory` és la fàbrica i crea objectes `EntityManager`. En el codi, `emf` és la variable de la fàbrica i `em` és la variable del gestor que crea.
+També permet a Hibernate fer el seguiment dels que estan associats al gestor. Així pot detectar el canvi de departament d'un empleat que acabem de recuperar.
+
+En programació, una **fàbrica o factory** és un objecte que té la faena de crear altres objectes. En este projecte, l'`EntityManagerFactory` és la fàbrica i crea objectes `EntityManager`. En el codi, `emf` és la variable de la fàbrica i `em` és la variable del gestor que crea.
+
+Els objectes `EntityManager` són els que fan les consultes i les insercions. La fàbrica només es crea una vegada en arrancar el programa. Cada mètode que necessite un gestor fa la crida a `emf.createEntityManager()` i el tanca quan acaba.
 
 ![Arquitectura de Hibernate. En arrancar, la configuració permet crear una EntityManagerFactory, que obri els gestors. En una consulta, el programa demana un empleat a l’EntityManager, Hibernate genera el SELECT, JDBC l’executa i Hibernate convertix la fila de SQLite en un objecte Empleat.](imatges/arquitectura-hibernate.png)
 
-#### Què configura `persistence.xml`?
+En el gràfic, cada objecte ix d'una crida del nostre programa:
 
-El fitxer agrupa les opcions de la pràctica amb el nom `empresa`. Quan arranca el programa, li passem eixe nom a JPA perquè carregue este grup.
-
-| Què decidim | Valor en el projecte |
-| --- | --- |
-| Qui fa el treball de persistència? | El `provider` indica que usarem Hibernate. JPA anomena **proveïdor** la biblioteca que implementa les seues operacions. |
-| Quines classes representen les taules? | Les entrades `<class>` registren `Empleat` i `Departament`. Hibernate llig les seues anotacions per saber on va cada dada. |
-| On estan les dades i com s'hi arriba? | La URL JDBC apunta a `empresa.sqlite`. El controlador `org.sqlite.JDBC` obri el fitxer, i `foreign_keys=on` activa la comprovació de les claus foranes en la connexió. |
-| Quin SQL cal generar? | `SQLiteDialect` indica a Hibernate quina sintaxi SQL i quins tipus de dades pot usar amb SQLite. El controlador JDBC executa eixe SQL. |
-| Qui confirma els canvis? | Amb `RESOURCE_LOCAL`, el programa inicia i confirma cada transacció, és a dir, cada grup de canvis que volem guardar junts. Si falla, pot revertir-la. |
-| Què farem amb les taules i l'SQL? | Les taules ja estan creades i la generació de taules està desactivada. `hibernate.show_sql` mostra les sentències en la consola i `hibernate.format_sql` les presenta amb salts de línia i sagnat. |
-
-#### De la configuració a la consulta
-
-1. **Preparem la fàbrica en arrancar.** `Persistence` és la classe de JPA que busca en `persistence.xml` el grup amb `name="empresa"` i posa Hibernate en marxa amb estes opcions. Hibernate crea l'`EntityManagerFactory`, que guardem en `emf`.
+1. **Preparem la fàbrica en arrancar.** `Persistence` és la classe de JPA que carrega la configuració i posa Hibernate en marxa. Quan li passem `"empresa"`, busca el grup amb `name="empresa"` en `persistence.xml`. Allí s'indica que la biblioteca que farà el treball és Hibernate, quines classes representen les taules i com connectar-se a SQLite. JPA anomena **proveïdor** la biblioteca que implementa les seues operacions. Hibernate crea l'`EntityManagerFactory`, que guardem en `emf`.
 
    ```java
    EntityManagerFactory emf = Persistence.createEntityManagerFactory("empresa");
    ```
+
+   Es a dir, la fàbrica és un objecte que Hibernate ha creat i que sap com generar gestors. La crida a `createEntityManagerFactory()` inicialitza Hibernate i prepara la connexió a SQLite. Si hi ha algun error en la configuració, Hibernate llença una excepció i el programa acaba.
 
 2. **Obrim un gestor quan el necessitem.** La crida `emf.createEntityManager()` crea un `EntityManager` i el retorna. El guardem en `em`. Si més avant necessitem un altre gestor, tornem a fer la mateixa crida sobre `emf`.
 
@@ -91,9 +91,10 @@ En la pràctica, el `main` crea una sola fàbrica. Cada mètode li demana un ges
 
 ## 1. Posada en marxa del projecte
 
-1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El `pom.xml` indica quines biblioteques necessita el projecte, entre elles Hibernate i el controlador JDBC de SQLite.
-2. Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`. El programa busca la base de dades en eixa carpeta.
-3. Comprova que apareix `Connexió correcta. Empleats: 6`. La plantilla només fa un recompte de les files inicials.
+1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). 
+2. En el `pom.xml` s'indica quines biblioteques necessita el projecte, entre elles **Hibernate** i el controlador **JDBC de SQLite.**
+3. Executem el programa. En la consola apareix un missatge d'error perquè no hem creat la base de dades. El projecte busca `empresa.sqlite` en el directori arrel del projecte.
+4. Comprova que apareix `Connexió correcta. Empleats: 6`. La plantilla només fa un recompte de les files inicials.
 
 ### Codi preparat
 
