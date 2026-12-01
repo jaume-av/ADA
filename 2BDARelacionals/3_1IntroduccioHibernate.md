@@ -29,6 +29,16 @@ Una eina de **mapatge objecte-relacional** (ORM) usa la correspondència entre c
 
 **JPA** (*Jakarta Persistence*) definix les anotacions i l'API que usa el programa. **Hibernate ORM** és el motor que implementa eixa API en el projecte. Aplica el mapatge per obtindre l'identificador del departament i executa l'SQL amb el controlador JDBC. El **dialecte** li indica quina forma de SQL pot usar amb cada base de dades.
 
+### Com s'organitzen les peces
+
+Quan executem el programa, primer preparem Hibernate i després li demanem que treballe amb les dades.
+
+1. **Configuració.** El fitxer `persistence.xml` indica quin motor de persistència usem, quines classes representen les taules i on està la base de dades. El programa llig esta configuració en arrancar.
+2. **Arrancada.** Amb la configuració, JPA inicialitza Hibernate i ens dona una `EntityManagerFactory`. Li diem *fàbrica* perquè, a partir d'eixe moment, la podem usar per obrir els `EntityManager` que necessite el programa.
+3. **Treball amb les dades.** Un `EntityManager` és el punt per on el codi demana buscar o guardar objectes. Quan cal llegir o escriure una fila, Hibernate aplica el mapatge, genera la sentència i usa el controlador JDBC per enviar-la a SQLite.
+
+En esta pràctica, el programa usarà la mateixa fàbrica per obrir dos gestors. Amb el primer guardarà Vicent i amb el segon comprovarà que es pot recuperar de la base de dades. Més avant veurem en el `main` on es crea cada peça.
+
 ### Què escrivim en Java
 
 Una **entitat** és una classe que hem preparat perquè JPA puga guardar-ne i recuperar-ne els objectes. Per exemple, podem recuperar una fila d'`Empleats` com un objecte `Empleat`.
@@ -48,12 +58,8 @@ em.persist(vicent);
 ## 2. Executa la pràctica guiada
 
 1. Descarrega i descomprimix el [projecte Maven d'Empleats i Departaments](hibernate-empresa-guiat.zip).
-2. Obri en l'IDE la carpeta que conté `pom.xml` i `empresa.sqlite`. Usa un JDK 17 o posterior i importa el projecte com a Maven. La configuració de Hibernate ja està preparada.
-3. Executa `ada.empresa.Practica` amb eixa carpeta com a directori de treball. Si tens Maven en la línia d'ordes, pots executar:
-
-   ```bash
-   mvn compile exec:java
-   ```
+2. Obri el fitxer `pom.xml` amb IntelliJ com a projecte Maven. IntelliJ llig les dependències del `pom.xml` i prepara el projecte. Usa un JDK 17 o posterior.
+3. Obri `src/main/java/ada/empresa/Practica.java` i prem el triangle verd al costat del mètode `main`. El directori de treball ha de ser la carpeta que conté `pom.xml` i `empresa.sqlite`, perquè el programa busca la base de dades en eixa carpeta.
 
 En la primera execució, localitza l'`INSERT` en la consola. Els `?` són paràmetres que Hibernate envia a JDBC. Després dels `SELECT` de la lectura has de veure:
 
