@@ -63,11 +63,34 @@ Busca Desenvolupament en la primera taula. Prediu quin valor quedarà en `IdDepa
 
 ## 3. Inserció d'un empleat
 
-Per buscar un departament o guardar un empleat usem un **`EntityManager`**. És l'objecte de JPA amb què el programa fa operacions sobre les entitats. En el codi li diem `em`. Cada gestor manté el seu **context de persistència**, que és el conjunt d'objectes que té sota control en eixe moment.
+### Arquitectura de la pràctica
 
-### D'on ix l'EntityManager?
+Abans de guardar l'empleat, necessitem llegir de SQLite el departament de Desenvolupament. Amb JDBC escriuríem un `SELECT` sobre `Departaments` i crearíem l'objecte a partir del resultat. En la pràctica demanem el departament pel seu identificador amb esta línia:
 
-El `main` crea una **`EntityManagerFactory`**, una fàbrica que obri un gestor cada vegada que li demanem `createEntityManager()`. Amb una sola fàbrica podem guardar l'empleat amb un gestor i recuperar-lo després amb un altre.
+```java
+Departament departament = em.find(Departament.class, 2);
+```
+
+`em` és un **`EntityManager`**. És l'objecte a través del qual el programa demana operacions sobre entitats. En este cas li demanem un `Departament` amb clau primària `2`. Hibernate consulta la taula que correspon a la classe, llig la fila i ens dona l'objecte. El gestor manté un **context de persistència**, que és el conjunt d'objectes que té associats mentre està obert. Per exemple, si després recuperem Pau i li canviem el departament dins d'una transacció, Hibernate pot detectar el canvi perquè l'empleat està gestionat.
+
+### Configuració que necessita Hibernate
+
+Per poder fer eixa consulta, Hibernate necessita saber **quines classes ha de mapar, on està la base de dades i com s'hi connecta**. Obri `src/main/resources/META-INF/persistence.xml` i localitza estes entrades:
+
+| Entrada del fitxer | Funció en el projecte |
+| --- | --- |
+| `<persistence-unit name="empresa" transaction-type="RESOURCE_LOCAL">` | Identifica el grup de configuració com a `empresa`. Este grup s'anomena **unitat de persistència**. Amb `RESOURCE_LOCAL`, el programa inicia i confirma les transaccions des del seu codi. |
+| `<provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>` | Indica quin motor executarà les operacions. En este projecte és Hibernate. |
+| `<class>ada.empresa.Empleat</class>` i `<class>ada.empresa.Departament</class>` | Registren les dues entitats. Hibernate llig les anotacions d'estes classes per saber a quina taula i a quines columnes correspon cada camp. |
+| `jakarta.persistence.jdbc.url` i `jakarta.persistence.jdbc.driver` | La URL identifica el fitxer `empresa.sqlite`. El controlador `org.sqlite.JDBC` és la biblioteca que obri la connexió i executa les sentències en SQLite. |
+| `hibernate.dialect` | El dialecte indica a Hibernate quina sintaxi i quins tipus de dades pot usar quan genera SQL per a SQLite. |
+| `hibernate.show_sql` | Fa que puguem veure en la consola les sentències que genera Hibernate. |
+
+Maven posa els fitxers de `src/main/resources` a disposició del programa quan s'executa. JPA busca la configuració en la ruta `META-INF/persistence.xml`. En este projecte també tenim desactivada la generació automàtica de l'esquema perquè treballem amb les taules que ja hi ha en `empresa.sqlite`.
+
+### Arrancada i creació dels gestors
+
+El `main` de la plantilla carrega la configuració `empresa`:
 
 ```java
 public static void main(String[] args) {
@@ -77,7 +100,15 @@ public static void main(String[] args) {
 }
 ```
 
-`Persistence.createEntityManagerFactory("empresa")` inicialitza Hibernate amb la configuració anomenada `empresa`. El nom ix de `src/main/resources/META-INF/persistence.xml`. Maven inclou els fitxers de `src/main/resources` quan executem el projecte, i `META-INF/persistence.xml` és la ruta on JPA busca la configuració. El fitxer indica quin proveïdor s'utilitza, quines classes són entitats i com es connecta a SQLite. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**. El `try (...)` tanca la fàbrica quan ix d'eixe bloc.
+`Persistence.createEntityManagerFactory("empresa")` busca la unitat amb eixe nom, inicialitza Hibernate i retorna una **`EntityManagerFactory`**. En el codi la guardem en `emf`. Se li diu *fàbrica* perquè, amb Hibernate ja configurat, pot crear els gestors que necessite el programa.
+
+El mètode `comprovaConnexio()` rep eixa fàbrica i obri un gestor amb `emf.createEntityManager()`. Quan el mètode acaba, el seu `try (...)` tanca el gestor. La fàbrica continua disponible en el `main`. Per això la podem reutilitzar per obrir després un gestor per a la inserció i un altre per a la lectura. Cada gestor té el seu propi context de persistència.
+
+### Recorregut d'una operació
+
+Quan el programa crida `em.find(Departament.class, 2)`, el gestor rep la petició. Hibernate consulta el mapatge de `Departament`, genera el `SELECT` i usa JDBC per executar-lo en SQLite. Amb la fila que li torna el controlador, Hibernate prepara l'objecte `Departament` que rep el programa.
+
+Per guardar Pau, el recorregut és semblant. El programa inicia una **transacció**, crea l'objecte i crida `em.persist(empleat)` per incorporar-lo al context. En confirmar la transacció amb `commit()`, Hibernate aplica el mapatge i envia l'`INSERT` pendent a SQLite. L'objecte Java porta un `Departament`. La fila d'`Empleats` guarda l'identificador `2`.
 
 ### Codi de la inserció
 
@@ -87,7 +118,7 @@ En `Practica.java`, afig `import jakarta.persistence.EntityTransaction;` amb la 
 private static final String NIF = "555555555";
 ```
 
-Afig el mètode següent dins de la classe, fora del `main` i de `comprovaConnexio()`. El mètode obri un gestor i inicia una **transacció** amb `begin()`. La transacció és el que ens permet confirmar els canvis amb `commit()` o revertir-los amb `rollback()`. En este projecte la unitat usa `RESOURCE_LOCAL`, així que és el nostre codi qui controla eixos passos.
+Afig el mètode següent dins de la classe, fora del `main` i de `comprovaConnexio()`. El mètode obri un gestor, obté la transacció amb `getTransaction()` i la inicia amb `begin()`. En acabar confirma els canvis amb `commit()`. Si hi ha una excepció i la transacció encara està activa, usa `rollback()` per revertir-la.
 
 ```java
 private static void guardaEmpleat(EntityManagerFactory emf) {
