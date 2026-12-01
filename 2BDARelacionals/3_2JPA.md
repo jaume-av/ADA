@@ -8,11 +8,11 @@ nav_order: 20
 
 # 3.2. JPA i mapatge de relacions
 
-En la [pràctica guiada]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) hem consultat un empleat, n'hem guardat un de nou i li hem canviat el departament. Ací estudiarem per què cada operació funciona i com aplicar el mateix patró a altres models. En cada relació ens interessarà identificar **on es guarda el vincle en SQL i quin atribut Java cal modificar perquè es guarde**.
+En el [3.1]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) hem consultat Jaume Valls, hem donat d'alta Pepe Aragó i li hem canviat el departament. Ara explicarem les regles de **JPA** que hi ha darrere d'eixes operacions. Podràs aplicar-les quan canvies les taules, el motor de base de dades o el proveïdor de JPA, sempre que el nou entorn admeta el mapatge.
 
-## 1. Entitats i atributs
+## 1. De la taula a l'entitat
 
-Una **entitat** és una classe les instàncies de la qual es poden guardar i recuperar. En la pràctica, cada instància d'`Empleat` representa una fila d'`Empleats`. Les anotacions del mapatge es posen sobre els atributs perquè l'`@Id` està declarat sobre un camp. JPA accedix als camps i els *getters* els utilitza el nostre programa.
+Si volem llegir un departament, necessitem saber de quina taula ixen les dades, quina columna identifica la fila i en quin camp Java va cada valor. Posem eixa informació en les anotacions de la classe.
 
 ### Exemple. Del SQL a la classe Departament
 
@@ -80,16 +80,33 @@ En altres projectes trobaràs estratègies de generació diferents. La tria dep�
 | `UUID` | El proveïdor genera un identificador UUID, per a un atribut de tipus `UUID` o `String`. |
 | `AUTO` | El proveïdor tria l'estratègia segons el tipus de clau i el suport disponible. |
 
-### Què podem reutilitzar amb una altra base de dades
+## 2. Operacions i estats d'una entitat
 
-Les entitats, les relacions i les consultes JPQL es poden reutilitzar quan el nou esquema conserva les mateixes taules i columnes. En canviar de motor, revisa el controlador JDBC, la connexió, el dialecte i el script de creació de les taules.
+En la pràctica, `new Empleat(...)` crea Pepe en memòria. La crida `persist()` l'incorpora a l'`EntityManager`. En canvi, quan recuperes Pepe amb `find()`, l'objecte que reps ja està sota el control del gestor. Això explica per què en l'alta demanem que es guarde l'objecte nou i en el trasllat només canviem el departament i confirmem la transacció.
 
-- **Imports monetaris.** En Java pots declarar `BigDecimal preu` amb `@Column(precision = 10, scale = 2, nullable = false)`. En una base que ja existix, l'esquema ha d'aplicar la restricció. PostgreSQL definix eixa columna amb `NUMERIC(10,2)`. SQLite no imposa la precisió ni l'escala només amb eixa declaració.
-- **Fitxers menuts.** En Java pots declarar `byte[] contingut` per guardar-ne els bytes. Amb Hibernate, un esquema pot usar `BLOB` en SQLite i `BYTEA` en PostgreSQL. `@Lob` té una semàntica pròpia. En PostgreSQL, Hibernate l'associa als objectes grans amb `OID`, així que per mapar `BYTEA` usa el camp `byte[]` sense eixa anotació. [Guia de Hibernate ORM](https://docs.hibernate.org/orm/6.6/introduction/html_single/)
+### L'efecte de tancar l'EntityManager
 
-## 2. Context de persistència i transaccions
+Prova este cas en una còpia del projecte **després de deixar Pepe en Recursos Humans**. Usa la fàbrica `emf` dins del `try` del `main`, després de cridar `canviaDepartament(emf);`. Llegirem l'empleat i Desenvolupament amb un gestor. Una vegada tancat, canviarem la referència de l'objecte que hem recuperat.
 
-L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persistència**. Dins del mateix context, una identitat persistent correspon a una sola instància gestionada. Si busques dos voltes `Empleat` amb el mateix NIF en el mateix gestor, obtens el mateix objecte gestionat. Si tanques eixe gestor i fas la consulta amb un altre, continues llegint la mateixa fila amb un context nou.
+```java
+Empleat empleat;
+Departament desenvolupament;
+try (EntityManager em = emf.createEntityManager()) {
+    empleat = em.find(Empleat.class, "555555555");
+    desenvolupament = em.find(Departament.class, 2);
+}
+
+empleat.setDepartament(desenvolupament);
+mostraEmpleat(emf, "555555555");
+```
+
+La primera variable continua existint després del `try`. Amb el setter, en memòria li hem assignat Desenvolupament. Però `mostraEmpleat()` obri un gestor nou i torna a llegir Pepe de SQLite. En la consola continuarà apareixent `Pepe treballa a Recursos Humans`. La clau forana continua valent `1`.
+
+Mentre el primer gestor estava obert, l'empleat era una entitat **gestionada**. En tancar-lo, l'objecte es va quedar **desvinculat**. Per guardar el canvi, pots recuperar Pepe dins d'una transacció nova i assignar el departament a la instància que acaba de retornar `find()`.
+
+### Estats i operacions de consulta
+
+Dins d'un mateix context, si busques dues vegades el mateix tipus d'entitat i la mateixa clau primària, obtens la mateixa instància gestionada. Esta taula resumix els estats pels quals pot passar un objecte.
 
 | Estat | Exemple |
 | --- | --- |
@@ -106,11 +123,9 @@ L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persist�
 | `remove(entitat)` | Marca per a eliminar una entitat gestionada. |
 | `merge(entitat)` | Copia l'estat a una instància gestionada i la retorna. Per continuar treballant amb una entitat gestionada, usa la instància retornada. |
 
+### Sincronització i confirmació
+
 Amb una unitat de persistència `RESOURCE_LOCAL`, com la del projecte, inicia una transacció amb `em.getTransaction().begin()` abans d'escriure. Confirma-la amb `commit()` i revertix-la amb `rollback()` si falla i continua activa. La **sincronització** (*flush*) envia els canvis pendents a la base de dades. Pot produir-se abans d'algunes consultes o demanar-se amb `em.flush()`. El `commit()` confirma la transacció.
-
-### Exemple. Del canvi en Java a l'actualització en SQL
-
-En el guiat, `new Empleat(...)` crea un objecte **nou** i `persist()` l'incorpora al context. Quan obrim un altre gestor i fem `find()`, l'empleat que obtenim ja està **gestionat**. Per això, en canviar-li el departament i confirmar la transacció, Hibernate actualitza la clau forana. Si tanquem el gestor abans de canviar el departament, l'objecte queda **desvinculat** i el canvi queda només en memòria. Per guardar-lo en una transacció nova, podem recuperar l'empleat amb `find()` i aplicar el canvi a eixa instància gestionada.
 
 ### Consultes amb JPQL
 
@@ -162,21 +177,9 @@ La consulta recupera com a màxim dos empleats ordenats per nom i, si coincidixe
 
 ## 3. Relacions entre entitats
 
-La **cardinalitat** diu amb quantes instàncies es pot relacionar una entitat. La **direcció** indica des de quins objectes podem navegar per la relació. Per exemple, l'esquema permet localitzar els empleats d'un departament des de SQL encara que, en Java, només hàgem declarat `Empleat.departament`.
+En el guiat podíem navegar d'un empleat al seu departament. Ara volem també poder preguntar a un departament quins empleats té. La clau forana continua en `Empleats`. El que afegim en Java és una segona manera de navegar per la mateixa relació.
 
-En un mapatge bidireccional, el **costat propietari** és el que JPA té en compte per guardar els canvis de la relació. En el costat invers, `mappedBy` conté el **nom de l'atribut Java** del costat propietari. Quan canvies una relació bidireccional, mantín les dues referències Java coherents.
-
-### Taula de consulta
-
-| Relació | On van les anotacions | On es guarda el vincle | Quin costat modifiquem |
-| --- | --- | --- | --- |
-| 1:1 amb clau forana única | `@OneToOne` en l'entitat amb `@JoinColumn`. Si és bidireccional, l'altre costat porta `mappedBy`. | En una clau forana amb `UNIQUE`. | La referència de l'entitat que té la clau forana. |
-| N:1 | `@ManyToOne` i `@JoinColumn` en l'entitat del costat N. | En la taula del costat N. | La referència del costat N. |
-| 1:N bidireccional | `@OneToMany(mappedBy = "...")` en la col·lecció del costat 1 i `@ManyToOne` en el costat N. | En la taula del costat N. | La referència del costat N i, per coherència en Java, la col·lecció. |
-| N:M directa | `@ManyToMany` i `@JoinTable` en la col·lecció propietària. Si és bidireccional, l'altra col·lecció porta `mappedBy`. | En una taula d'unió amb dues claus foranes. | La col·lecció propietària i, si existix, la inversa. |
-| N:M amb dades pròpies | Dues relacions `@ManyToOne` en l'entitat intermèdia. | En la taula de l'entitat intermèdia. | L'entitat intermèdia i, si existixen, les col·leccions inverses. |
-
-Els fragments següents mostren els camps que has d'afegir en cada variant. Cada variant alternativa s'aplica per separat. Les taules d'acreditacions, projectes i assignacions requerixen ampliar l'esquema de la pràctica.
+La **cardinalitat** indica quants elements es poden associar a cada costat. La **direcció** indica des de quin objecte podem accedir a l'altre en Java. Els exemples d'acreditacions, projectes i assignacions requerixen crear les taules corresponents. Les variants d'una mateixa relació es proven per separat.
 
 ### N:1 i 1:N. Empleats i departaments
 
@@ -191,7 +194,7 @@ private Departament departament;
 
 Com que `IdDepartament` admet `NULL`, l'empleat pot estar sense departament. Si la relació fora obligatòria, declararíem `optional = false` en `@ManyToOne`, `nullable = false` en `@JoinColumn` i una restricció `NOT NULL` en SQLite.
 
-Per poder anar també del departament als seus empleats, mantenim el camp anterior i afegim la col·lecció següent. `mappedBy = "departament"` apunta a l'atribut d'`Empleat`.
+Per poder anar també del departament als seus empleats, mantenim el camp anterior i afegim una col·lecció. Com que la clau forana es guarda a `Empleats`, és `Empleat.departament` qui controla què es guarda. L'anomenem **costat propietari**. En el costat invers, `mappedBy = "departament"` apunta al **nom de l'atribut Java** propietari.
 
 ```java
 // En Departament
@@ -272,6 +275,14 @@ private Empleat empleat;
 
 Un empleat pot participar en diversos projectes i un projecte pot tindre diversos empleats. La taula `EmpleatsProjectes` té dues claus foranes, `EmpleatNIF` i `IdProjecte`. Una clau primària composta per les dues columnes impedix duplicar una participació.
 
+```sql
+CREATE TABLE EmpleatsProjectes (
+    EmpleatNIF VARCHAR(9) NOT NULL REFERENCES Empleats(NIF),
+    IdProjecte INTEGER NOT NULL REFERENCES Projectes(IdProjecte),
+    PRIMARY KEY (EmpleatNIF, IdProjecte)
+);
+```
+
 **Unidireccional.** Des de l'empleat volem veure els seus projectes. Declarem la col·lecció en `Empleat`.
 
 ```java
@@ -294,14 +305,6 @@ private Set<Empleat> empleats = new HashSet<>();
 ```
 
 En afegir una participació, actualitza la col·lecció propietària `Empleat.projectes` i mantín també `Projecte.empleats` al dia. En retirar-la de la col·lecció propietària, Hibernate elimina el vincle de la taula d'unió.
-
-```sql
-CREATE TABLE EmpleatsProjectes (
-    EmpleatNIF VARCHAR(9) NOT NULL REFERENCES Empleats(NIF),
-    IdProjecte INTEGER NOT NULL REFERENCES Projectes(IdProjecte),
-    PRIMARY KEY (EmpleatNIF, IdProjecte)
-);
-```
 
 Les dues variants usen la mateixa taula d'unió. Per aplicar l'exemple, prepara també `Projectes` i una entitat `Projecte` amb `@Id` sobre el camp que correspon a `IdProjecte`. Registra l'entitat en `persistence.xml`.
 
@@ -389,6 +392,16 @@ private Empleat empleat;
 private Projecte projecte;
 ```
 
+### Taula de consulta
+
+| Relació | On van les anotacions | On es guarda el vincle | Quin costat modifiquem |
+| --- | --- | --- | --- |
+| 1:1 amb clau forana única | `@OneToOne` en l'entitat amb `@JoinColumn`. Si és bidireccional, l'altre costat porta `mappedBy`. | En una clau forana amb `UNIQUE`. | La referència de l'entitat que té la clau forana. |
+| N:1 | `@ManyToOne` i `@JoinColumn` en l'entitat del costat N. | En la taula del costat N. | La referència del costat N. |
+| 1:N bidireccional | `@OneToMany(mappedBy = "...")` en la col·lecció del costat 1 i `@ManyToOne` en el costat N. | En la taula del costat N. | La referència del costat N i, per coherència en Java, la col·lecció. |
+| N:M directa | `@ManyToMany` i `@JoinTable` en la col·lecció propietària. Si és bidireccional, l'altra col·lecció porta `mappedBy`. | En una taula d'unió amb dues claus foranes. | La col·lecció propietària i, si existix, la inversa. |
+| N:M amb dades pròpies | Dues relacions `@ManyToOne` en l'entitat intermèdia. | En la taula de l'entitat intermèdia. | L'entitat intermèdia i, si existixen, les col·leccions inverses. |
+
 ### Col·leccions, càrrega i operacions en cascada
 
 - **Col·leccions.** Un `Set` evita elements duplicats segons la igualtat dels objectes Java. En la base, usa una clau primària o una restricció `UNIQUE` per garantir que una parella no es repetix. Una `List` per si sola no conserva l'ordre després de tornar a llegir la relació. Usa `@OrderBy` per ordenar per un atribut o `@OrderColumn` si necessites guardar la posició de cada element.
@@ -396,6 +409,13 @@ private Projecte projecte;
 - **Càrrega.** JPA usa `LAZY` per defecte en les col·leccions i `EAGER` en `@ManyToOne` i `@OneToOne`. Amb `LAZY`, el proveïdor pot ajornar la càrrega fins que accedim a l'atribut. En la pràctica accedim al departament amb l'`EntityManager` obert. Si fas una consulta sobre una llista i després accedixes a un departament per cada empleat, pots provocar consultes addicionals. Un `LEFT JOIN FETCH e.departament` en JPQL permet demanar els departaments en la mateixa consulta i conservar els empleats sense departament.
 - **Cascada.** Per defecte, JPA fa cada operació sobre l'entitat indicada. Amb `cascade = CascadeType.PERSIST` es pot propagar el desament a una entitat nova associada. En la pràctica, el departament ja existix i el recuperem amb `find()`.
 - **Eliminació.** `orphanRemoval = true` en una relació 1:1 o 1:N elimina l'entitat dependent quan es desvincula. Usa-ho quan la dependent només té sentit dins del seu propietari. En una N:M els projectes són compartits, així que evita `CascadeType.REMOVE` i `CascadeType.ALL`. Retirar un projecte d'un empleat ha d'eliminar la participació.
+
+### Què podem reutilitzar amb una altra base de dades
+
+Les entitats, les relacions i les consultes JPQL es poden reutilitzar quan el nou esquema conserva les mateixes taules i columnes. En canviar de motor, revisa el controlador JDBC, la connexió, el dialecte i el script de creació de les taules.
+
+- **Imports monetaris.** En Java pots declarar `BigDecimal preu` amb `@Column(precision = 10, scale = 2, nullable = false)`. En una base que ja existix, l'esquema ha d'aplicar la restricció. PostgreSQL definix eixa columna amb `NUMERIC(10,2)`. SQLite no imposa la precisió ni l'escala només amb eixa declaració.
+- **Fitxers menuts.** En Java pots declarar `byte[] contingut` per guardar-ne els bytes. Amb Hibernate, un esquema pot usar `BLOB` en SQLite i `BYTEA` en PostgreSQL. `@Lob` té una semàntica pròpia. En PostgreSQL, Hibernate l'associa als objectes grans amb `OID`, així que per mapar `BYTEA` usa el camp `byte[]` sense eixa anotació. [Guia de Hibernate ORM](https://docs.hibernate.org/orm/6.6/introduction/html_single/)
 
 [Especificació de Jakarta Persistence 3.1](https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1.html)
 

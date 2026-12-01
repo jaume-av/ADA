@@ -8,7 +8,7 @@ nav_order: 30
 
 # Annex. Configuració de Hibernate amb SQLite
 
-El projecte de la pràctica ja està configurat. Pots seguir estos passos per a reproduir la configuració en un projecte Maven Java SE.
+Quan el projecte arranca, Maven ja ha posat les biblioteques al seu abast i JPA pot trobar el fitxer que diu a Hibernate on estan les dades. Este annex mostra com preparar eixes dues peces en un projecte Maven Java SE. El ZIP del guiat ja porta la configuració feta.
 
 Els fitxers mínims per comprovar la configuració es distribuïxen així:
 
@@ -29,7 +29,7 @@ En este annex crearàs `ProvaConnexio.java`. En el projecte preparat, la classe 
 
 ## 1. Crea el projecte i afig les dependències
 
-Crea un projecte Maven amb JDK 17 o posterior. Configura `maven.compiler.release` a `17` en el `pom.xml` i indica UTF-8 com a codificació. Afig les dependències següents dins de `<dependencies>`.
+Crea un projecte Maven amb JDK 17 o posterior. El `pom.xml` és el fitxer que indica a Maven quines biblioteques ha de descarregar i com ha de compilar el projecte. Configura `maven.compiler.release` a `17` en el `pom.xml` i indica UTF-8 com a codificació. Afig les dependències següents dins de `<dependencies>`.
 
 | Dependència | Versió en la pràctica | Funció |
 | --- | --- | --- |
@@ -51,7 +51,9 @@ L'script crea les dues taules i inserix les files dels exercicis. El projecte pr
 
 ## 3. Declara la unitat de persistència
 
-Crea `src/main/resources/META-INF/persistence.xml`. El projecte guiat usa esta configuració:
+Crea `src/main/resources/META-INF/persistence.xml`. Maven incorpora els fitxers de `src/main/resources` al projecte compilat. JPA busca `persistence.xml` dins de `META-INF`. El text `name="empresa"` és el nom que passarem des del codi per triar esta configuració.
+
+El projecte guiat usa este fitxer:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>

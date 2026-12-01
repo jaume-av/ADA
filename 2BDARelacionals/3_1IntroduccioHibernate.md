@@ -8,38 +8,39 @@ nav_order: 10
 
 # 3.1. Introducció i pràctica guiada
 
-Amb JDBC escrivíem el SQL i llegíem les files del `ResultSet`. Ara farem les operacions amb objectes Java. Consultarem **Jaume Valls**, donarem d'alta **Pepe Aragó** i el traslladarem de Desenvolupament a Recursos Humans. En cada pas comprovarem què fa Hibernate i què queda guardat en SQLite.
+En JDBC, per saber on treballa Jaume Valls, consultàvem la taula `Empleats` i buscàvem el departament associat. En Java ens interessa obtindre un objecte `Empleat` que tinga una referència al seu `Departament`. Així podem preguntar a l'empleat a quin departament pertany.
 
-### Arquitectura de Hibernate en un colp d'ull
+**JPA** és l'estàndard que permet descriure esta correspondència entre objectes i taules i treballar amb les dades des de Java. **Hibernate ORM** és el motor que aplica les regles de JPA en el nostre projecte. Un **ORM** és una eina que convertix files en objectes i guarda en les taules els canvis que fem en eixos objectes.
 
-**JPA** és l'estàndard que definix les operacions de persistència i les anotacions que usem des de Java. La **persistència** permet guardar les dades dels objectes perquè les puguem recuperar quan tornem a executar el programa. **Hibernate ORM** implementa JPA. És l'eina que llig el **mapatge** de les classes, és a dir, la correspondència entre els objectes Java i les files de les taules.
+### Arquitectura en un colp d'ull
+
+Per consultar un empleat, el programa usa un **`EntityManager`**. És l'objecte que rep peticions com «busca l'empleat amb este NIF». Hibernate resol la petició amb SQL i usa el controlador JDBC per comunicar-se amb SQLite.
+
+```text
+Consulta d'un empleat
+Programa Java → EntityManager → Hibernate → JDBC → SQLite
+Programa Java ← objecte Empleat ← Hibernate ← fila de SQLite
+```
+
+Per preparar eixe recorregut, cal indicar a Hibernate on està la base de dades i quines classes representen les taules. El projecte ja porta eixes dades en `persistence.xml`. Quan arranca, crea una **`EntityManagerFactory`**, que reutilitza eixa configuració per obrir un `EntityManager` cada vegada que el programa ho necessita.
 
 ```text
 Arrancada
 persistence.xml → configuració de Hibernate → EntityManagerFactory
-
-Per fer una operació
-EntityManagerFactory → crea un EntityManager
-
-Consulta
-Codi Java → EntityManager → Hibernate → controlador JDBC → SQLite
+EntityManagerFactory → crea un EntityManager quan el programa li ho demana
 ```
 
-- **`persistence.xml`** indica quines classes s'han de mapar, quin proveïdor s'utilitza i on està la base de dades.
-- **`EntityManagerFactory`** és la fàbrica que es crea en arrancar amb eixa configuració. Es reutilitza per obrir els gestors que necessita el programa.
-- **`EntityManager`** és el gestor amb què el codi demana una operació, com ara buscar un empleat pel seu NIF. Cada gestor manté el seu **context de persistència**, el conjunt d'objectes que té associats i dels quals pot seguir els canvis.
-
-Si demanem a l'`EntityManager` que busque Jaume, Hibernate genera un `SELECT` i el controlador JDBC l'executa en SQLite. El resultat torna en sentit contrari. Hibernate llig la fila i ens retorna un objecte `Empleat`.
+Ho comprovarem en tres operacions: consultar **Jaume Valls**, donar d'alta **Pepe Aragó** i traslladar-lo de Desenvolupament a Recursos Humans.
 
 ## 1. Posada en marxa del projecte
 
-1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El `pom.xml` declara les biblioteques del projecte, entre elles Hibernate i el controlador JDBC de SQLite.
-2. Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`. El programa busca el fitxer de la base de dades a partir d'eixa carpeta.
-3. En la consola, busca el missatge `Connexió correcta. Empleats: 6`. La plantilla només fa una lectura per comprovar que pot accedir a les dades inicials.
+1. Descarrega i descomprimix el [projecte d'Empleats i Departaments](hibernate-empresa-guiat.zip). Obri el `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El `pom.xml` indica quines biblioteques necessita el projecte, entre elles Hibernate i el controlador JDBC de SQLite.
+2. Obri `src/main/java/ada/empresa/Practica.java` i executa el `main` amb el triangle verd. El directori de treball ha de ser la carpeta on estan el `pom.xml` i `empresa.sqlite`. El programa busca la base de dades en eixa carpeta.
+3. Comprova que apareix `Connexió correcta. Empleats: 6`. La plantilla només fa un recompte de les files inicials.
 
-### Què executa la plantilla?
+### Codi preparat
 
-El `main` és el punt per on comença el programa. `Persistence.createEntityManagerFactory("empresa")` llig la configuració que té eixe nom, inicialitza Hibernate i retorna la fàbrica, que guardem en la variable `emf`. El `try (...)` manté la fàbrica disponible dins del bloc i la tanca automàticament en acabar.
+El programa comença pel `main` de `Practica.java`:
 
 ```java
 public static void main(String[] args) {
@@ -49,9 +50,9 @@ public static void main(String[] args) {
 }
 ```
 
-El nom `empresa` ix de l'atribut `name` en `src/main/resources/META-INF/persistence.xml`. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**. Maven inclou els fitxers de `src/main/resources` quan prepara el projecte i JPA busca el fitxer en `META-INF/persistence.xml`. En eixe grup pots localitzar el proveïdor Hibernate, les classes `Empleat` i `Departament`, la URL d'`empresa.sqlite` i el controlador de SQLite. També hi ha el **dialecte**, que indica a Hibernate quina sintaxi SQL ha d'usar.
+`Persistence.createEntityManagerFactory("empresa")` busca la configuració anomenada `empresa`, posa Hibernate en marxa i retorna la fàbrica, que queda en la variable `emf`. Pots comprovar el nom en `src/main/resources/META-INF/persistence.xml`. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**. Maven incorpora els fitxers de `src/main/resources` al projecte compilat, i `META-INF/persistence.xml` és el lloc on JPA busca esta configuració.
 
-El mètode `comprovaConnexio()` rep la fàbrica i li demana un gestor amb `emf.createEntityManager()`. Amb eixe gestor executa un recompte de les files d'`Empleats`.
+`comprovaConnexio(emf)` rep la fàbrica i li demana un gestor amb `emf.createEntityManager()`. El mètode només compta les files inicials:
 
 ```java
 private static void comprovaConnexio(EntityManagerFactory emf) {
@@ -63,7 +64,9 @@ private static void comprovaConnexio(EntityManagerFactory emf) {
 }
 ```
 
-`createNativeQuery()` executa una consulta escrita directament en SQL. `getSingleResult()` recupera el resultat únic de `COUNT(*)`, que en este cas tractem com un `Number`. El `printf` mostra el recompte. Quan acaba el `try` del mètode, es tanca el gestor. La fàbrica continua oberta en el `main` i la reutilitzarem en els passos següents.
+`createNativeQuery()` prepara una consulta escrita directament en SQL. `getSingleResult()` l'executa i recupera l'únic resultat de `COUNT(*)`. El tractem com un `Number` i el passem a `printf` amb `longValue()`. El `%d` es reemplaça pel recompte i el `%n` acaba la línia.
+
+El `try (...)` de cada mètode tanca automàticament el recurs quan acaba el seu bloc. En esta prova, primer es tanca l'`EntityManager`. La fàbrica continua disponible fins al final del `main` i la podem reutilitzar per a les operacions següents.
 
 ## 2. Mapatge d'Empleat i Departament
 
@@ -185,7 +188,7 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
 }
 ```
 
-El mètode obri un gestor i obté la transacció amb `em.getTransaction()`. El primer `find()` comprova si el NIF ja està guardat. Si no existix, el segon busca el departament `2`. Si falta eixe departament, llancem una excepció perquè sense ell no podem completar l'alta.
+En el codi, `tx` és l'objecte `EntityTransaction` que retorna `em.getTransaction()`. El primer `find()` comprova si el NIF ja està guardat. Si no existix, el segon busca el departament `2`. Si falta eixe departament, llancem una excepció perquè sense ell no podem completar l'alta.
 
 `new Empleat(...)` crea l'objecte en memòria i li passa la referència a Desenvolupament. `em.persist(empleat)` incorpora l'objecte nou al context perquè es guarde. En este exemple, Hibernate envia l'`INSERT` pendent en confirmar la transacció. El bloc `catch` gestiona els errors i, amb `throw error`, els comunica a qui ha cridat el mètode. El `try` exterior tanca el gestor.
 
@@ -207,7 +210,13 @@ La consulta ha de mostrar `Pepe`, `Aragó` i `2`. En Java hem passat l'objecte `
 
 Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'empleat ja està guardat. Quan el recuperes amb `find()`, queda gestionat en el context. Si li assignes un altre departament dins de la transacció, Hibernate pot detectar el canvi i actualitzar la clau forana.
 
-1. En `Empleat.java`, dins de la classe, afig `setDepartament(Departament departament)`. Este mètode ha d'assignar el valor rebut al camp de l'objecte.
+1. En `Empleat.java`, afig este mètode dins de la classe. `this.departament` és el camp de l'empleat. El paràmetre `departament` és el valor nou que li assignem.
+
+   ```java
+   public void setDepartament(Departament departament) {
+       this.departament = departament;
+   }
+   ```
 2. En `Practica.java`, escriu `canviaDepartament(EntityManagerFactory emf)` seguint el patró de transacció de `guardaEmpleat()`. Busca Pepe pel NIF i Recursos Humans per l'identificador `1`. Si falta alguna de les dues files, llança una excepció. Si les trobes, assigna el departament amb el setter i confirma la transacció.
 3. En el `try` del `main`, afig `canviaDepartament(emf);` després de `guardaEmpleat(emf);`. A continuació, afig `mostraEmpleat(emf, NIF);` per comprovar el resultat amb un gestor nou.
 4. Si Pepe encara estava en Desenvolupament, voràs l'`UPDATE` i el missatge `Pepe treballa a Recursos Humans`. Repetix la consulta SQL del punt 4. La mateixa fila ha de tindre `IdDepartament = 1`.

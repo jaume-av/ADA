@@ -8,7 +8,7 @@ nav_order: 25
 
 # 3.3. Exercici de JPA. Ciutats i franquícies
 
-En la pràctica guiada hem canviat el departament d'un empleat modificant una referència Java. Ara treballaràs amb el model de **Províncies** i comprovaràs com es guarda cada tipus de relació en SQLite.
+En el guiat, `Empleat.departament` representava una clau forana que ja existia en SQLite. Ací aplicaràs el mateix patró a una altra base. Primer miraràs les taules del script. Després crearàs les classes i comprovaràs que el que modifiques en Java es guarda on toca en SQL.
 
 ## 1. Prepara la base de dades i les entitats
 
@@ -21,11 +21,22 @@ Descarrega i descomprimix el [projecte Maven de Ciutats i Franquícies](hibernat
    <class>ada.ciutats.Ciutat</class>
    ```
 
+   La plantilla té `exclude-unlisted-classes` activat. Registrar una classe en una entrada `<class>` indica a Hibernate que ha de llegir-ne el mapatge.
+
    Escriu les proves de cada apartat en `src/main/java/ada/ciutats/PracticaCiutats.java` o en mètodes que crides des del `main`. El controlador, el dialecte i la connexió a SQLite ja estan configurats.
 3. Usa `@Entity`, `@Table`, `@Id` i `@GeneratedValue(strategy = GenerationType.IDENTITY)` en les entitats amb un `id` autogenerat. Usa `@Column` quan el nom Java diferisca del SQL, com ara `nomFranquicia` i `nomfranquicia`. Indica `nullable = false` en els camps obligatoris i declara un constructor públic o protegit sense paràmetres.
 4. Afig a `Ciutat` un camp calculat `etiqueta`, marcat amb `@Transient`, i ompli'l amb el nom de la ciutat i el de la província quan prepares l'eixida. Eixa etiqueta es calcula en Java i no necessita una columna.
 
 Fes les escriptures dins d'una transacció amb `EntityManager`. Confirma els canvis amb `commit()` i revertix-los amb `rollback()` si hi ha una excepció i la transacció continua activa. Després de cada escriptura, obri un altre `EntityManager` i comprova què s'ha guardat. Usa una còpia nova de la base quan vulgues repetir els resultats inicials.
+
+### Taules que usaràs en cada apartat
+
+| Apartat | On es guarda la relació |
+| --- | --- |
+| País, província i ciutat | `Provincia.pais_id` apunta al país i `Ciutat.provincia_id` apunta a la província. |
+| Fitxa turística | `FitxaTuristica.ciutat_id` apunta a la ciutat i és únic. |
+| Franquícies amb taula d'unió | `CiutatFranquiciaDirecta` guarda una fila per parella de ciutat i franquícia. |
+| Franquícies amb entitat intermèdia | `CiutatFranquicia` guarda la parella i també la data i l'estat de l'obertura. |
 
 ## 2. País, província i ciutat. 1:N i N:1
 
