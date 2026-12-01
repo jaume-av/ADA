@@ -8,6 +8,8 @@ nav_order: 20
 
 # 3.2. JPA i mapatge de relacions
 
+En la [pràctica guiada]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) hem consultat un empleat, n'hem guardat un de nou i li hem canviat el departament. Ací estudiarem per què cada operació funciona i com aplicar el mateix patró a altres models. En cada relació ens interessarà identificar **on es guarda el vincle en SQL i quin atribut Java cal modificar perquè es guarde**.
+
 ## 1. Entitats i atributs
 
 Una **entitat** és una classe les instàncies de la qual es poden guardar i recuperar. En la pràctica, cada instància d'`Empleat` representa una fila d'`Empleats`. Les anotacions del mapatge es posen sobre els atributs perquè l'`@Id` està declarat sobre un camp. JPA accedix als camps i els *getters* els utilitza el nostre programa.
@@ -87,7 +89,7 @@ Les entitats, les relacions i les consultes JPQL es poden reutilitzar quan el no
 
 ## 2. Context de persistència i transaccions
 
-L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persistència**. Dins del mateix context, una identitat persistent correspon a una sola instància gestionada.
+L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persistència**. Dins del mateix context, una identitat persistent correspon a una sola instància gestionada. Si busques dos voltes `Empleat` amb el mateix NIF en el mateix gestor, obtens el mateix objecte gestionat. Si tanques eixe gestor i fas la consulta amb un altre, continues llegint la mateixa fila amb un context nou.
 
 | Estat | Exemple |
 | --- | --- |
@@ -105,6 +107,10 @@ L'`EntityManager` gestiona un conjunt d'entitats dins d'un **context de persist�
 | `merge(entitat)` | Copia l'estat a una instància gestionada i la retorna. Per continuar treballant amb una entitat gestionada, usa la instància retornada. |
 
 Amb una unitat de persistència `RESOURCE_LOCAL`, com la del projecte, inicia una transacció amb `em.getTransaction().begin()` abans d'escriure. Confirma-la amb `commit()` i revertix-la amb `rollback()` si falla i continua activa. La **sincronització** (*flush*) envia els canvis pendents a la base de dades. Pot produir-se abans d'algunes consultes o demanar-se amb `em.flush()`. El `commit()` confirma la transacció.
+
+### Exemple. Del canvi en Java a l'actualització en SQL
+
+En el guiat, `new Empleat(...)` crea un objecte **nou** i `persist()` l'incorpora al context. Quan obrim un altre gestor i fem `find()`, l'empleat que obtenim ja està **gestionat**. Per això, en canviar-li el departament i confirmar la transacció, Hibernate actualitza la clau forana. Si tanquem el gestor abans de canviar el departament, l'objecte queda **desvinculat** i el canvi queda només en memòria. Per guardar-lo en una transacció nova, podem recuperar l'empleat amb `find()` i aplicar el canvi a eixa instància gestionada.
 
 ### Consultes amb JPQL
 
@@ -136,9 +142,9 @@ List<Empleat> empleatsDelDepartament = em.createQuery("""
     .getResultList();
 ```
 
-`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaume i Marta. Si ja has inserit Pau en eixe departament des de la pràctica, també apareixerà en la llista.
+`e.departament.id` representa l'identificador del departament associat. Amb les dades inicials dels exercicis, el departament `2` té Jaume i Marta. Si ja has inserit Pepe en eixe departament des de la pràctica, també apareixerà en la llista.
 
-### JPQL i HQL
+### Ampliació. HQL en Hibernate
 
 **JPQL** és el llenguatge de consultes de l'especificació JPA. **HQL** (*Hibernate Query Language*) és el llenguatge de Hibernate. Admet les consultes JPQL dels exemples anteriors i oferix extensions com `LIMIT` dins de la consulta.
 

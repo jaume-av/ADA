@@ -16,9 +16,31 @@ En `src/main/java/ada/empresa/Empleat.java`, localitza el camp que representa el
 private Departament departament;
 ```
 
-`@ManyToOne` indica que diversos empleats poden pertànyer al mateix departament. `@JoinColumn` indica que l'identificador es guarda en `Empleats.IdDepartament`. Prediu quin valor es guardarà per a Desenvolupament abans de fer la inserció.
+`@ManyToOne` indica que diversos empleats poden pertànyer al mateix departament. `@JoinColumn` indica que l'identificador es guarda en `Empleats.IdDepartament`. Jaume Valls està associat al departament `2`. Busca'n el nom en les dades inicials.
 
-## 3.- Inserció d’un empleat
+## 3.- Lectura d’un empleat i del seu departament
+
+En `Practica.java`, afig este mètode dins de la classe:
+
+```java
+private static void mostraEmpleat(EntityManagerFactory emf, String nif) {
+    try (EntityManager em = emf.createEntityManager()) {
+        Empleat empleat = em.find(Empleat.class, nif);
+        if (empleat == null) {
+            System.out.printf("No hi ha cap empleat amb el NIF %s%n", nif);
+            return;
+        }
+
+        Departament departament = empleat.getDepartament();
+        String nomDepartament = departament == null ? "Sense departament" : departament.getNom();
+        System.out.printf("%s treballa a %s%n", empleat.getNom(), nomDepartament);
+    }
+}
+```
+
+Afig `mostraEmpleat(emf, "333333333");` en el `try` del `main`, després de `comprovaConnexio(emf);`. Executa el programa i comprova que apareix `Jaume treballa a Desenvolupament`.
+
+## 4.- Inserció d’un empleat
 
 En `Practica.java`, afig este import damunt de la classe:
 
@@ -26,13 +48,13 @@ En `Practica.java`, afig este import damunt de la classe:
 import jakarta.persistence.EntityTransaction;
 ```
 
-Dins de la classe `Practica`, damunt del `main`, declara el NIF de Pau:
+Dins de la classe `Practica`, damunt del `main`, declara el NIF de Pepe:
 
 ```java
 private static final String NIF = "555555555";
 ```
 
-Afig este mètode dins de la classe `Practica`, fora del `main` i dels altres mètodes. Busca el departament `2`, que és Desenvolupament, i guarda Pau si el NIF encara no existix.
+Afig este mètode dins de la classe `Practica`, fora del `main` i dels altres mètodes. Busca el departament `2`, que és Desenvolupament, i guarda Pepe si el NIF encara no existix.
 
 ```java
 private static void guardaEmpleat(EntityManagerFactory emf) {
@@ -46,7 +68,7 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
                     throw new IllegalStateException("Falta el departament amb identificador 2");
                 }
 
-                Empleat empleat = new Empleat(NIF, "Pau", "Ferrandis Roig", 2200.0, departament);
+                Empleat empleat = new Empleat(NIF, "Pepe", "Aragó", 2200.0, departament);
                 em.persist(empleat);
             }
             tx.commit();
@@ -60,39 +82,27 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
 }
 ```
 
-En el `try` del `main`, deixa les crides en este orde:
+En el `try` del `main`, afig la inserció després de la consulta de Jaume Valls:
 
 ```java
 comprovaConnexio(emf);
+mostraEmpleat(emf, "333333333");
 guardaEmpleat(emf);
 ```
 
-Executa el programa. Si Pau encara no estava guardat, voràs l'`INSERT`.
+Executa el programa. Si Pepe encara no estava guardat, voràs l'`INSERT`.
 
-## 4.- Lectura de l’empleat i del seu departament
+### Comprovació en SQLite
 
-Afig este mètode al costat de `guardaEmpleat()`. Obri un altre `EntityManager` per llegir la fila que hem guardat.
+Obri `empresa.sqlite` amb el client que uses per a SQLite i executa:
 
-```java
-private static void mostraEmpleat(EntityManagerFactory emf) {
-    try (EntityManager em = emf.createEntityManager()) {
-        Empleat empleat = em.find(Empleat.class, NIF);
-        Departament departament = empleat.getDepartament();
-        String nomDepartament = departament == null ? "Sense departament" : departament.getNom();
-        System.out.printf("%s treballa a %s%n", empleat.getNom(), nomDepartament);
-    }
-}
+```sql
+SELECT Nom, Cognoms, IdDepartament
+FROM Empleats
+WHERE NIF = '555555555';
 ```
 
-En el `try` del `main`, afig la crida després de guardar-lo:
-
-```java
-comprovaConnexio(emf);
-guardaEmpleat(emf);
-mostraEmpleat(emf);
-```
-
-Executa el programa i comprova que apareix `Pau treballa a Desenvolupament`.
+Ha d'aparéixer una sola fila amb `Pepe`, `Aragó` i `IdDepartament = 2`.
 
 ## 5.- Actualització d’una relació N:1 amb JPA
 
@@ -104,7 +114,7 @@ public void setDepartament(Departament departament) {
 }
 ```
 
-Torna a `Practica.java` i afig este mètode fora dels altres mètodes. Busca Pau i Recursos Humans, que té l'identificador `1`. Quan confirmes la transacció, Hibernate guarda el canvi de l'empleat gestionat.
+Torna a `Practica.java` i afig este mètode fora dels altres mètodes. Busca Pepe Aragó i Recursos Humans, que té l'identificador `1`. Quan confirmes la transacció, Hibernate guarda el canvi de l'empleat gestionat.
 
 ```java
 private static void canviaDepartament(EntityManagerFactory emf) {
@@ -115,7 +125,7 @@ private static void canviaDepartament(EntityManagerFactory emf) {
             Empleat empleat = em.find(Empleat.class, NIF);
             Departament departament = em.find(Departament.class, 1);
             if (empleat == null || departament == null) {
-                throw new IllegalStateException("Falta Pau o el departament de Recursos Humans");
+                throw new IllegalStateException("Falta Pepe Aragó o el departament de Recursos Humans");
             }
 
             empleat.setDepartament(departament);
@@ -130,29 +140,30 @@ private static void canviaDepartament(EntityManagerFactory emf) {
 }
 ```
 
-En el `try` del `main`, posa la crida entre la inserció i la lectura:
+En el `try` del `main`, afig el canvi de departament després de la inserció i torna a llegir Pepe:
 
 ```java
 comprovaConnexio(emf);
+mostraEmpleat(emf, "333333333");
 guardaEmpleat(emf);
 canviaDepartament(emf);
-mostraEmpleat(emf);
+mostraEmpleat(emf, NIF);
 ```
 
-Executa el programa. Si Pau estava en Desenvolupament, voràs l'`UPDATE`. La lectura final ha de mostrar `Pau treballa a Recursos Humans`.
+Executa el programa. Si Pepe estava en Desenvolupament, voràs l'`UPDATE`. La lectura final ha de mostrar `Pepe treballa a Recursos Humans`.
 
 ### Comprovació en SQLite
 
 Obri `empresa.sqlite` amb el client que uses per a SQLite i executa:
 
 ```sql
-SELECT Nom, IdDepartament
+SELECT Nom, Cognoms, IdDepartament
 FROM Empleats
 WHERE NIF = '555555555';
 ```
 
-Ha d'aparéixer una sola fila amb `Pau` i `IdDepartament = 1`.
+Ha d'aparéixer una sola fila amb `Pepe`, `Aragó` i `IdDepartament = 1`.
 
 ## Restauració de les dades inicials
 
-Para el programa i tanca la connexió del client SQLite. Canvia el nom de la base de treball `empresa.sqlite`. Fes una còpia d'`empresa-inicial.sqlite` i posa a la còpia el nom `empresa.sqlite`. Si vols observar la inserció abans del trasllat, comenta temporalment la crida a `canviaDepartament(emf);`.
+Para el programa i tanca la connexió del client SQLite. Canvia el nom de la base de treball `empresa.sqlite`. Fes una còpia d'`empresa-inicial.sqlite` i posa a la còpia el nom `empresa.sqlite`.

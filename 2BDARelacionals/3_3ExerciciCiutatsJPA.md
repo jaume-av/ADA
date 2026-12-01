@@ -12,16 +12,10 @@ En la pràctica guiada hem canviat el departament d'un empleat modificant una re
 
 ## 1. Prepara la base de dades i les entitats
 
-Descarrega i descomprimix el [projecte Maven de Ciutats i Franquícies](hibernate-ciutats.zip). Obri la carpeta que conté `pom.xml` com a projecte Maven amb un JDK 17 o posterior. El zip inclou `provincies.sqlite` amb les taules i les dades inicials. També inclou el [script SQL](provincies-jpa.sql) per crear una altra còpia.
+Descarrega i descomprimix el [projecte Maven de Ciutats i Franquícies](hibernate-ciutats.zip). Obri el fitxer `pom.xml` en IntelliJ com a projecte Maven amb un JDK 17 o posterior. El zip inclou `provincies.sqlite` amb les taules i les dades inicials. També inclou el [script SQL](provincies-jpa.sql) per crear una altra còpia.
 
-1. Executa la classe `ada.ciutats.PracticaCiutats` des de l'IDE amb la carpeta del `pom.xml` com a directori de treball. Si tens Maven en la línia d'ordes, pots fer:
-
-   ```bash
-   mvn compile exec:java
-   ```
-
-   Ha d'aparéixer `Connexió correcta. Ciutats inicials: 4`. La classe fa una consulta SQL per comprovar la connexió abans d'haver creat les entitats.
-2. Crea els fitxers `Pais.java`, `Provincia.java`, `Ciutat.java`, `FitxaTuristica.java`, `Franquicia.java` i `CiutatFranquicia.java` en `src/main/java/ada/ciutats`, amb el paquet `ada.ciutats`. Registra cada classe en `src/main/resources/META-INF/persistence.xml`, on hi ha el comentari abans d'`exclude-unlisted-classes`. Este és el format d'una entrada:
+1. Obri `src/main/java/ada/ciutats/PracticaCiutats.java` i executa el `main` amb el triangle verd. Usa la carpeta del `pom.xml` com a directori de treball. Ha d'aparéixer `Connexió correcta. Ciutats inicials: 4`. La plantilla només comprova la connexió. Tu hi crearàs les entitats i les proves.
+2. Crea i registra les entitats a mesura que avances. Comença amb `Pais`, `Provincia` i `Ciutat`. Afig la fitxa turística i les franquícies en els apartats següents. Els fitxers que faràs són `Pais.java`, `Provincia.java`, `Ciutat.java`, `FitxaTuristica.java`, `Franquicia.java` i `CiutatFranquicia.java` en `src/main/java/ada/ciutats`, amb el paquet `ada.ciutats`. Registra cada classe en `src/main/resources/META-INF/persistence.xml`, on hi ha el comentari abans d'`exclude-unlisted-classes`. Este és el format d'una entrada:
 
    ```xml
    <class>ada.ciutats.Ciutat</class>

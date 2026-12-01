@@ -104,13 +104,7 @@ public class ProvaConnexio {
 }
 ```
 
-En la configuració d'`exec-maven-plugin` del `pom.xml` que has copiat, posa `ada.empresa.ProvaConnexio` en `<mainClass>`. Des del directori del `pom.xml`, executa:
-
-```bash
-mvn compile exec:java
-```
-
-També pots executar la classe des de l'IDE amb el directori del `pom.xml` com a directori de treball.
+Obri el `pom.xml` en IntelliJ com a projecte Maven. En `ProvaConnexio.java`, prem el triangle verd al costat del `main`. El directori de treball ha de ser la carpeta que conté `pom.xml` i `empresa.sqlite`.
 
 Amb les dades inicials, veuràs un `SELECT` i el nom `Pep` en la consola. El bloc `try` tanca el gestor i la fàbrica quan acaba. Continua amb la [pràctica guiada]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) per comprovar l'escriptura dins d'una transacció.
 
