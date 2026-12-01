@@ -86,18 +86,18 @@ En la pràctica, `new Empleat(...)` crea Pepe en memòria. La crida `persist()` 
 
 ### L'efecte de tancar l'EntityManager
 
-Prova este cas en una còpia del projecte **després de deixar Pepe en Recursos Humans**. Usa la fàbrica `emf` dins del `try` del `main`, després de cridar `canviaDepartament(emf);`. Llegirem l'empleat i Desenvolupament amb un gestor. Una vegada tancat, canviarem la referència de l'objecte que hem recuperat.
+Prova este cas en una còpia del projecte **després de deixar Pepe en Recursos Humans**. Usa la fàbrica `emf` dins del `try` del `main`, després de cridar `canviaDepartament(emf, nifPepe);`. La variable `nifPepe` és la que ja has declarat en el guiat. Llegirem l'empleat i Desenvolupament amb un gestor. Una vegada tancat, canviarem la referència de l'objecte que hem recuperat.
 
 ```java
 Empleat empleat;
 Departament desenvolupament;
 try (EntityManager em = emf.createEntityManager()) {
-    empleat = em.find(Empleat.class, "555555555");
+    empleat = em.find(Empleat.class, nifPepe);
     desenvolupament = em.find(Departament.class, 2);
 }
 
 empleat.setDepartament(desenvolupament);
-mostraEmpleat(emf, "555555555");
+mostraEmpleat(emf, nifPepe);
 ```
 
 La primera variable continua existint després del `try`. Amb el setter, en memòria li hem assignat Desenvolupament. Però `mostraEmpleat()` obri un gestor nou i torna a llegir Pepe de SQLite. En la consola continuarà apareixent `Pepe treballa a Recursos Humans`. La clau forana continua valent `1`.
@@ -125,7 +125,7 @@ try (EntityManager em = emf.createEntityManager()) {
     }
 }
 
-mostraEmpleat(emf, "555555555");
+mostraEmpleat(emf, nifPepe);
 ```
 
 `contains()` comprova si el gestor actual fa el seguiment de l'objecte. El primer resultat és `false` perquè `empleat` continua desvinculat. El segon és `true` perquè `merge()` ha copiat els valors i ens ha retornat la instància gestionada. Si vols fer-li un altre canvi en la mateixa transacció, fes-lo sobre `gestionat`. En obrir un gestor nou amb `mostraEmpleat()`, veuràs `Pepe treballa a Desenvolupament`.
@@ -139,7 +139,7 @@ try (EntityManager em = emf.createEntityManager()) {
     EntityTransaction tx = em.getTransaction();
     tx.begin();
     try {
-        Empleat pepe = em.find(Empleat.class, "555555555");
+        Empleat pepe = em.find(Empleat.class, nifPepe);
         if (pepe != null) {
             em.remove(pepe);
         }
@@ -152,7 +152,7 @@ try (EntityManager em = emf.createEntityManager()) {
     }
 }
 
-mostraEmpleat(emf, "555555555");
+mostraEmpleat(emf, nifPepe);
 ```
 
 Quan es confirma la transacció, Hibernate executa el `DELETE`. La crida final obri un gestor nou i ha de mostrar `No hi ha cap empleat amb el NIF 555555555`. El departament continua existint perquè el mapatge d'`Empleat.departament` no propaga l'eliminació.

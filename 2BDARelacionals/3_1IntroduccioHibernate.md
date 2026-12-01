@@ -208,27 +208,27 @@ Executa el programa. En la consola voràs els `SELECT` i el missatge `Jaume treb
 
 Ara guardarem **Pepe Aragó** en Desenvolupament. Per a donar-lo d'alta cal recuperar el departament, crear l'empleat i confirmar que volem guardar-lo. Una **transacció** delimita eixa operació d'escriptura. Amb `begin()` la iniciem, amb `commit()` confirmem els canvis en la base de dades i amb `rollback()` els revertim si hi ha un error i la transacció encara està activa.
 
-En `Practica.java`, afig `import jakarta.persistence.EntityTransaction;` amb la resta d'imports. Dins de la classe, damunt del `main`, declara la constant amb el NIF de l'empleat nou:
+En `Practica.java`, afig `import jakarta.persistence.EntityTransaction;` amb la resta d'imports. Dins del `try` del `main`, just després de la consulta de Jaume, declara una variable amb el NIF de Pepe:
 
 ```java
-private static final String NIF = "555555555";
+String nifPepe = "555555555";
 ```
 
 Afig el mètode següent al costat de `mostraEmpleat()`.
 
 ```java
-private static void guardaEmpleat(EntityManagerFactory emf) {
+private static void guardaEmpleat(EntityManagerFactory emf, String nif) {
     try (EntityManager em = emf.createEntityManager()) {
         EntityTransaction tx = em.getTransaction();
         tx.begin();
         try {
-            if (em.find(Empleat.class, NIF) == null) {
+            if (em.find(Empleat.class, nif) == null) {
                 Departament departament = em.find(Departament.class, 2);
                 if (departament == null) {
                     throw new IllegalStateException("Falta el departament amb identificador 2");
                 }
 
-                Empleat empleat = new Empleat(NIF, "Pepe", "Aragó", 2200.0, departament);
+                Empleat empleat = new Empleat(nif, "Pepe", "Aragó", 2200.0, departament);
                 em.persist(empleat);
             }
             tx.commit();
@@ -248,7 +248,7 @@ En el codi, `tx` és l'objecte `EntityTransaction` que retorna `em.getTransactio
 
 Si hi ha un error durant l'alta, el `catch` comprova si la transacció continua activa i fa `rollback()` si cal. `throw error` comunica l'error a qui ha cridat el mètode. El `try` exterior tanca el gestor.
 
-En el `try` del `main`, afig `guardaEmpleat(emf);` després de la consulta de Jaume. En executar el programa amb les dades inicials, busca l'`INSERT`. Els `?` indiquen on JDBC rep els valors de la sentència. Si tornes a executar el programa, la comprovació del NIF evita duplicar la fila.
+En el `try` del `main`, afig `guardaEmpleat(emf, nifPepe);` just després de la declaració de `nifPepe`. El valor de `nifPepe` es rep en el paràmetre `nif` del mètode. En executar el programa amb les dades inicials, busca l'`INSERT`. Els `?` indiquen on JDBC rep els valors de la sentència. Si tornes a executar el programa, la comprovació del NIF evita duplicar la fila.
 
 ### Comprovació en SQLite
 
@@ -273,20 +273,21 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
        this.departament = departament;
    }
    ```
-2. En `Practica.java`, crea el mètode `canviaDepartament(EntityManagerFactory emf)`. Reutilitza de `guardaEmpleat()` el `try` exterior que obri el gestor, les línies que obtenen i inicien la transacció, el `commit()` i el `catch` que fa `rollback()` si la transacció continua activa. En el mètode nou, substituïx el bloc `if` de la inserció per estes operacions, just abans de `tx.commit()`:
+2. En `Practica.java`, crea el mètode `canviaDepartament(EntityManagerFactory emf, String nif)`. Reutilitza de `guardaEmpleat()` el `try` exterior que obri el gestor, les línies que obtenen i inicien la transacció, el `commit()` i el `catch` que fa `rollback()` si la transacció continua activa. En el mètode nou, substituïx el bloc `if` de la inserció per estes operacions, just abans de `tx.commit()`:
 
-   - Busca Pepe amb `em.find(Empleat.class, NIF)` i Recursos Humans amb `em.find(Departament.class, 1)`.
+   - Busca Pepe amb `em.find(Empleat.class, nif)` i Recursos Humans amb `em.find(Departament.class, 1)`.
    - Si algun dels dos resultats és `null`, llança una excepció. El `catch` s'encarregarà de revertir la transacció.
    - Si els trobes, crida `empleat.setDepartament(departament)` amb els objectes que acabes de recuperar. En arribar al `commit()`, Hibernate guardarà el canvi.
 
-3. En el `try` del `main`, deixa les crides en este orde. L'última obri un gestor nou i torna a llegir Pepe després del canvi.
+3. En el `try` del `main`, deixa la declaració i les crides en este orde. L'última obri un gestor nou i torna a llegir Pepe després del canvi.
 
    ```java
    comprovaConnexio(emf);
    mostraEmpleat(emf, "333333333");
-   guardaEmpleat(emf);
-   canviaDepartament(emf);
-   mostraEmpleat(emf, NIF);
+   String nifPepe = "555555555";
+   guardaEmpleat(emf, nifPepe);
+   canviaDepartament(emf, nifPepe);
+   mostraEmpleat(emf, nifPepe);
    ```
 
 4. Si Pepe encara estava en Desenvolupament, voràs l'`UPDATE` i el missatge `Pepe treballa a Recursos Humans`. Repetix la consulta SQL del punt 4. La mateixa fila ha de tindre `IdDepartament = 1`.
@@ -295,6 +296,6 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
 
 ## Restauració de les dades inicials
 
-Per repetir la pràctica, para el programa i tanca el client SQLite si té la base oberta. Renomena `empresa.sqlite` per conservar la teua còpia. Copia `empresa-inicial.sqlite` al mateix directori i posa a la còpia el nom `empresa.sqlite`. Si vols observar l'alta abans del canvi, comenta temporalment la crida a `canviaDepartament(emf);`.
+Per repetir la pràctica, para el programa i tanca el client SQLite si té la base oberta. Renomena `empresa.sqlite` per conservar la teua còpia. Copia `empresa-inicial.sqlite` al mateix directori i posa a la còpia el nom `empresa.sqlite`. Si vols observar l'alta abans del canvi, comenta temporalment la crida a `canviaDepartament(emf, nifPepe);`.
 
 En el [3.2. JPA i mapatge de relacions]({% link 2BDARelacionals/3_2JPA.md %}) estudiarem amb més detall les operacions i el mapatge. L'[annex de configuració]({% link 2BDARelacionals/3AnnexHibernate.md %}) explica com es prepara un projecte com este.

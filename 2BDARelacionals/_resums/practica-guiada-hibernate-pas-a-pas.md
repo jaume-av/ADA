@@ -48,27 +48,21 @@ En `Practica.java`, afig este import damunt de la classe:
 import jakarta.persistence.EntityTransaction;
 ```
 
-Dins de la classe `Practica`, damunt del `main`, declara el NIF de Pepe:
-
-```java
-private static final String NIF = "555555555";
-```
-
 Afig este mètode dins de la classe `Practica`, fora del `main` i dels altres mètodes. Busca el departament `2`, que és Desenvolupament, i guarda Pepe si el NIF encara no existix.
 
 ```java
-private static void guardaEmpleat(EntityManagerFactory emf) {
+private static void guardaEmpleat(EntityManagerFactory emf, String nif) {
     try (EntityManager em = emf.createEntityManager()) {
         EntityTransaction tx = em.getTransaction();
         tx.begin();
         try {
-            if (em.find(Empleat.class, NIF) == null) {
+            if (em.find(Empleat.class, nif) == null) {
                 Departament departament = em.find(Departament.class, 2);
                 if (departament == null) {
                     throw new IllegalStateException("Falta el departament amb identificador 2");
                 }
 
-                Empleat empleat = new Empleat(NIF, "Pepe", "Aragó", 2200.0, departament);
+                Empleat empleat = new Empleat(nif, "Pepe", "Aragó", 2200.0, departament);
                 em.persist(empleat);
             }
             tx.commit();
@@ -82,12 +76,13 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
 }
 ```
 
-En el `try` del `main`, afig la inserció després de la consulta de Jaume Valls:
+En el `try` del `main`, declara `nifPepe` just després de la consulta de Jaume i passa'l a `guardaEmpleat()`. El mètode rep eixe valor en el paràmetre `nif`. El bloc queda així:
 
 ```java
 comprovaConnexio(emf);
 mostraEmpleat(emf, "333333333");
-guardaEmpleat(emf);
+String nifPepe = "555555555";
+guardaEmpleat(emf, nifPepe);
 ```
 
 Executa el programa. Si Pepe encara no estava guardat, voràs l'`INSERT`.
@@ -117,12 +112,12 @@ public void setDepartament(Departament departament) {
 Torna a `Practica.java` i afig este mètode fora dels altres mètodes. Busca Pepe Aragó i Recursos Humans, que té l'identificador `1`. Quan confirmes la transacció, Hibernate guarda el canvi de l'empleat gestionat.
 
 ```java
-private static void canviaDepartament(EntityManagerFactory emf) {
+private static void canviaDepartament(EntityManagerFactory emf, String nif) {
     try (EntityManager em = emf.createEntityManager()) {
         EntityTransaction tx = em.getTransaction();
         tx.begin();
         try {
-            Empleat empleat = em.find(Empleat.class, NIF);
+            Empleat empleat = em.find(Empleat.class, nif);
             Departament departament = em.find(Departament.class, 1);
             if (empleat == null || departament == null) {
                 throw new IllegalStateException("Falta Pepe Aragó o el departament de Recursos Humans");
@@ -140,14 +135,15 @@ private static void canviaDepartament(EntityManagerFactory emf) {
 }
 ```
 
-En el `try` del `main`, afig el canvi de departament després de la inserció i torna a llegir Pepe:
+En el `try` del `main`, deixa la declaració i les crides en este orde:
 
 ```java
 comprovaConnexio(emf);
 mostraEmpleat(emf, "333333333");
-guardaEmpleat(emf);
-canviaDepartament(emf);
-mostraEmpleat(emf, NIF);
+String nifPepe = "555555555";
+guardaEmpleat(emf, nifPepe);
+canviaDepartament(emf, nifPepe);
+mostraEmpleat(emf, nifPepe);
 ```
 
 Executa el programa. Si Pepe estava en Desenvolupament, voràs l'`UPDATE`. La lectura final ha de mostrar `Pepe treballa a Recursos Humans`.
