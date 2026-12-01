@@ -104,7 +104,60 @@ La primera variable continua existint després del `try`. Amb el setter, en mem�
 
 Mentre el primer gestor estava obert, l'empleat era una entitat **gestionada**. En tancar-lo, l'objecte es va quedar **desvinculat**. Per guardar el canvi, pots recuperar Pepe dins d'una transacció nova i assignar el departament a la instància que acaba de retornar `find()`.
 
-### Estats i operacions de consulta
+### Recuperar els canvis d'un objecte desvinculat amb `merge()`
+
+També pots demanar a JPA que copie l'estat de l'objecte desvinculat a una instància gestionada. Afig este bloc després de l'exemple anterior, dins del mateix `try` del `main`. La variable `empleat` és el Pepe que hem modificat fora del gestor. En memòria està en Desenvolupament, però en SQLite encara està en Recursos Humans.
+
+```java
+try (EntityManager em = emf.createEntityManager()) {
+    EntityTransaction tx = em.getTransaction();
+    tx.begin();
+    try {
+        Empleat gestionat = em.merge(empleat);
+        System.out.println(em.contains(empleat));   // false
+        System.out.println(em.contains(gestionat)); // true
+        tx.commit();
+    } catch (RuntimeException error) {
+        if (tx.isActive()) {
+            tx.rollback();
+        }
+        throw error;
+    }
+}
+
+mostraEmpleat(emf, "555555555");
+```
+
+`contains()` comprova si el gestor actual fa el seguiment de l'objecte. El primer resultat és `false` perquè `empleat` continua desvinculat. El segon és `true` perquè `merge()` ha copiat els valors i ens ha retornat la instància gestionada. Si vols fer-li un altre canvi en la mateixa transacció, fes-lo sobre `gestionat`. En obrir un gestor nou amb `mostraEmpleat()`, veuràs `Pepe treballa a Desenvolupament`.
+
+### Eliminació d'una entitat amb `remove()`
+
+En una còpia del projecte, després d'haver donat d'alta Pepe, prova què passa si elimines eixa fila. Afig el bloc al final del `try` del `main`. El mateix gestor que busca l'empleat amb `find()` el marca per eliminar amb `remove()`. Això assegura que l'objecte que rep `remove()` està gestionat.
+
+```java
+try (EntityManager em = emf.createEntityManager()) {
+    EntityTransaction tx = em.getTransaction();
+    tx.begin();
+    try {
+        Empleat pepe = em.find(Empleat.class, "555555555");
+        if (pepe != null) {
+            em.remove(pepe);
+        }
+        tx.commit();
+    } catch (RuntimeException error) {
+        if (tx.isActive()) {
+            tx.rollback();
+        }
+        throw error;
+    }
+}
+
+mostraEmpleat(emf, "555555555");
+```
+
+Quan es confirma la transacció, Hibernate executa el `DELETE`. La crida final obri un gestor nou i ha de mostrar `No hi ha cap empleat amb el NIF 555555555`. El departament continua existint perquè el mapatge d'`Empleat.departament` no propaga l'eliminació.
+
+### Resum d'estats i operacions
 
 Dins d'un mateix context, si busques dues vegades el mateix tipus d'entitat i la mateixa clau primària, obtens la mateixa instància gestionada. Esta taula resumix els estats pels quals pot passar un objecte.
 

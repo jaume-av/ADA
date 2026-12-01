@@ -77,6 +77,13 @@ El script proporciona una taula per a cada escenari. Les dades inicials coincidi
 
 ### Ampliació. Cascada i eliminació de dependents
 
-En una còpia de l'exercici, configura `cascade = CascadeType.PERSIST` i `orphanRemoval = true` en el costat `Ciutat.fitxa`. Guarda una ciutat nova amb una fitxa nova cridant només `persist(ciutat)`. En una transacció posterior, desvincula la fitxa de la ciutat i comprova que s'elimina la fila de la fitxa. Explica per què aplicaries este comportament a una fitxa que depén de la ciutat i no a una franquícia compartida.
+En una còpia de l'exercici, afig `cascade = CascadeType.PERSIST` i `orphanRemoval = true` a l'anotació `@OneToOne(mappedBy = "ciutat")` de `Ciutat.fitxa`.
+
+1. Obri una transacció i recupera una província existent amb `find()`. Crea una ciutat nova amb nom i població i assigna-li eixa província en `Ciutat.provincia`. La taula `Ciutat` exigix un valor en `provincia_id`.
+2. Crea una fitxa amb un lema. Assigna la fitxa a `Ciutat.fitxa` i la ciutat a `FitxaTuristica.ciutat`. Este últim és el costat que proporciona el valor de la clau forana `ciutat_id`.
+3. Crida `persist(ciutat)` i confirma la transacció. La cascada ha de guardar també la fitxa. Comprova que s'han creat les dues files i que la fitxa apunta a la ciutat nova.
+4. En una altra transacció, recupera la ciutat, desvincula la fitxa en els dos sentits i confirma. Amb `orphanRemoval = true`, la fila de la fitxa ha de desaparéixer i la ciutat ha de continuar existint.
+
+Explica per què aplicaries este comportament a una fitxa que depén d'una ciutat. Què passaria si aplicares l'eliminació en cascada a una franquícia compartida?
 
 Consulta el [punt 3.2]({% link 2BDARelacionals/3_2JPA.md %}) quan necessites comprovar on va cada anotació o quin costat és propietari de la relació.

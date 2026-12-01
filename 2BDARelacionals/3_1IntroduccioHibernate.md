@@ -10,7 +10,7 @@ nav_order: 10
 
 En JDBC, per saber on treballa Jaume Valls, consultàvem la taula `Empleats` i buscàvem el departament associat. En Java ens interessa obtindre un objecte `Empleat` que tinga una referència al seu `Departament`. Així podem preguntar a l'empleat a quin departament pertany.
 
-**JPA** és l'estàndard que permet descriure esta correspondència entre objectes i taules i treballar amb les dades des de Java. **Hibernate ORM** és el motor que aplica les regles de JPA en el nostre projecte. Un **ORM** és una eina que convertix files en objectes i guarda en les taules els canvis que fem en eixos objectes.
+En la pràctica, el programa buscarà Jaume per NIF amb un mètode anomenat `find()`. **JPA** (*Jakarta Persistence*, abans *Java Persistence API*) és l'estàndard que definix eixe mètode i què ha de retornar. **Hibernate** fa la consulta a SQLite i crea l'objecte `Empleat` amb les dades de la fila. Anomenem **ORM** una eina com Hibernate, que convertix files en objectes i guarda en les taules els canvis que fem en eixos objectes.
 
 ### Arquitectura en un colp d'ull
 
@@ -50,9 +50,19 @@ public static void main(String[] args) {
 }
 ```
 
-`Persistence.createEntityManagerFactory("empresa")` busca la configuració anomenada `empresa`, posa Hibernate en marxa i retorna la fàbrica, que queda en la variable `emf`. Pots comprovar el nom en `src/main/resources/META-INF/persistence.xml`. Un grup de configuració identificat per un nom s'anomena **unitat de persistència**. Maven incorpora els fitxers de `src/main/resources` al projecte compilat, i `META-INF/persistence.xml` és el lloc on JPA busca esta configuració.
+`Persistence.createEntityManagerFactory("empresa")` inicialitza Hibernate amb la configuració `empresa` i crea l'objecte `emf`. Es diu *Factory* perquè la seua faena és **crear objectes `EntityManager`**. La crida que en crea un és `emf.createEntityManager()`. El resultat és el gestor amb què farem la consulta. Les taules d'esta pràctica ja estan creades en `empresa.sqlite`.
 
-`comprovaConnexio(emf)` rep la fàbrica i li demana un gestor amb `emf.createEntityManager()`. El mètode només compta les files inicials:
+Obri `src/main/resources/META-INF/persistence.xml` i busca l'etiqueta que obri el grup d'opcions.
+
+```xml
+<persistence-unit name="empresa" transaction-type="RESOURCE_LOCAL">
+```
+
+El valor de `name` és el mateix que passem en `createEntityManagerFactory("empresa")`. Eixe grup d'opcions s'anomena **unitat de persistència**. Maven incorpora els fitxers de `src/main/resources` al projecte compilat i JPA busca la configuració en `META-INF/persistence.xml`. En el pas d'inserció veurem què indica `RESOURCE_LOCAL`.
+
+Abans de consultar Jaume amb `find()`, la plantilla comprova que pot obrir SQLite i llegir la taula `Empleats`. Per això li basta un `COUNT(*)`: només necessita un número. La consulta de Jaume vindrà després i ens donarà un objecte `Empleat`.
+
+`comprovaConnexio(emf)` rep la fàbrica i li demana un gestor amb `emf.createEntityManager()`:
 
 ```java
 private static void comprovaConnexio(EntityManagerFactory emf) {
@@ -190,7 +200,9 @@ private static void guardaEmpleat(EntityManagerFactory emf) {
 
 En el codi, `tx` és l'objecte `EntityTransaction` que retorna `em.getTransaction()`. El primer `find()` comprova si el NIF ja està guardat. Si no existix, el segon busca el departament `2`. Si falta eixe departament, llancem una excepció perquè sense ell no podem completar l'alta.
 
-`new Empleat(...)` crea l'objecte en memòria i li passa la referència a Desenvolupament. `em.persist(empleat)` incorpora l'objecte nou al context perquè es guarde. En este exemple, Hibernate envia l'`INSERT` pendent en confirmar la transacció. El bloc `catch` gestiona els errors i, amb `throw error`, els comunica a qui ha cridat el mètode. El `try` exterior tanca el gestor.
+`new Empleat(...)` crea l'objecte en memòria i li passa la referència a Desenvolupament. Amb `em.persist(empleat)`, l'`EntityManager` comença a fer el seguiment de Pepe. Diem que Pepe passa a estar **gestionat**. En este exemple l'`INSERT` queda pendent fins que cridem `tx.commit()`. En el canvi de departament, Pepe ja existirà i el recuperarem amb `find()`. Eixa crida ens donarà un objecte que ja està gestionat.
+
+Si hi ha un error durant l'alta, el `catch` comprova si la transacció continua activa i fa `rollback()` si cal. `throw error` comunica l'error a qui ha cridat el mètode. El `try` exterior tanca el gestor.
 
 En el `try` del `main`, afig `guardaEmpleat(emf);` després de la consulta de Jaume. En executar el programa amb les dades inicials, busca l'`INSERT`. Els `?` indiquen on JDBC rep els valors de la sentència. Si tornes a executar el programa, la comprovació del NIF evita duplicar la fila.
 
@@ -217,7 +229,12 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
        this.departament = departament;
    }
    ```
-2. En `Practica.java`, escriu `canviaDepartament(EntityManagerFactory emf)` seguint el patró de transacció de `guardaEmpleat()`. Busca Pepe pel NIF i Recursos Humans per l'identificador `1`. Si falta alguna de les dues files, llança una excepció. Si les trobes, assigna el departament amb el setter i confirma la transacció.
+2. En `Practica.java`, crea el mètode `canviaDepartament(EntityManagerFactory emf)`. Reutilitza de `guardaEmpleat()` el `try` exterior que obri el gestor, les línies que obtenen i inicien la transacció, el `commit()` i el `catch` que fa `rollback()` si la transacció continua activa. Dins del `try` interior, abans del `commit()`, canvia el contingut:
+
+   - Busca Pepe amb `em.find(Empleat.class, NIF)` i Recursos Humans amb `em.find(Departament.class, 1)`.
+   - Si algun dels dos resultats és `null`, llança una excepció. El `catch` s'encarregarà de revertir la transacció.
+   - Si els trobes, crida `empleat.setDepartament(departament)` amb els objectes que acabes de recuperar. En arribar al `commit()`, Hibernate guardarà el canvi.
+
 3. En el `try` del `main`, afig `canviaDepartament(emf);` després de `guardaEmpleat(emf);`. A continuació, afig `mostraEmpleat(emf, NIF);` per comprovar el resultat amb un gestor nou.
 4. Si Pepe encara estava en Desenvolupament, voràs l'`UPDATE` i el missatge `Pepe treballa a Recursos Humans`. Repetix la consulta SQL del punt 4. La mateixa fila ha de tindre `IdDepartament = 1`.
 

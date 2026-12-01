@@ -78,6 +78,8 @@ El projecte guiat usa este fitxer:
 - **Unitat de persistència.** `empresa` és el nom que passarem a `Persistence.createEntityManagerFactory()`. `RESOURCE_LOCAL` permet a l'aplicació gestionar les transaccions amb `EntityTransaction`.
 - **Entitats.** Escriu el nom complet de cada classe. Amb `exclude-unlisted-classes`, registrem explícitament les classes de la pràctica.
 - **Connexió.** La URL usa una ruta relativa al directori des d'on s'executa Java. `foreign_keys=on` demana al controlador que active la comprovació de claus foranes en les connexions de la pràctica.
+- **Controlador JDBC.** `org.sqlite.JDBC` és la classe que permet obrir la connexió i executar les sentències en el fitxer SQLite.
+- **Dialecte.** `SQLiteDialect` indica a Hibernate quina sintaxi SQL i quins tipus de dades pot usar amb SQLite. Hibernate empra eixa informació per generar les sentències que després executarà el controlador.
 - **Esquema.** Amb `jakarta.persistence.schema-generation.database.action=none`, les taules es preparen amb la còpia de JDBC o amb l'script SQL.
 - **SQL visible.** `hibernate.show_sql` mostra les sentències en la consola i `hibernate.format_sql` en facilita la lectura.
 
