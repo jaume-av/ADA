@@ -74,9 +74,9 @@ Amb `@Column(name = "NomDepartament")` relacionem el camp Java `nom` amb una col
 | `@Id` | Identifica la clau primària. |
 | `@GeneratedValue` | Delega la generació d'un identificador. Amb `IDENTITY` l'identificador es genera en inserir la fila. Cal que la base de dades i el dialecte ho admeten. |
 | `@Column` | Configura el nom de la columna i propietats com `nullable`, `unique`, `length`, `precision` i `scale`. |
-| `@Transient` | Exclou un atribut Java del mapatge, per exemple, un valor calculat. |
-| `@Enumerated(EnumType.STRING)` | Guarda el nom de cada valor de l’enumeració. Per exemple, `ACTIVA` en la columna `estat`. |
-| `@Lob` | Indica que el valor s'ha de mapar com a objecte gran, per exemple, un document en un camp `byte[]`. |
+| `@Transient` | Indica que JPA ignora este atribut quan guarda o recupera l'entitat. L'atribut es pot usar en Java sense ocupar cap columna. Per exemple, `Document.seleccionat` recorda una selecció en pantalla i eixe valor només es manté en memòria. |
+| `@Enumerated(EnumType.STRING)` | Mapa un atribut de tipus `enum` pel nom de les seues constants. Per exemple, JPA guarda `EstatObertura.ACTIVA` com a `ACTIVA` i recupera la constant corresponent quan llig eixe text. Amb `STRING`, el valor es basa en el nom de la constant i es manté si canvies l'orde de l'enumeració. Si canvies el nom d'una constant, cal revisar les dades guardades. |
+| `@Lob` | Indica que JPA ha de tractar l'atribut com un objecte gran. Un `byte[]` amb `@Lob` es tracta com a `BLOB` (dades binàries, com els bytes d'un document). Un `String` amb `@Lob` es tracta com a `CLOB` (text llarg). El tipus concret de la columna depén del motor i del proveïdor JPA. |
 
 Com que hem posat `@Id` sobre el camp, JPA accedix als camps de la classe. Per això, en els exemples posem també la resta d'anotacions sobre els camps. JPA necessita un constructor públic o protegit sense paràmetres per crear l'objecte quan llig una fila. El nostre codi pot usar altres constructors i els mètodes que ens interessen.
 
@@ -268,6 +268,109 @@ En [Ciutats i franquícies]({% link 2BDARelacionals/3_3ExerciciCiutatsJPA.md %})
 
 [Especificació de Jakarta Persistence 3.1](https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1.html)
 
+## Exercicis de mapatge
+
+Resol estos exercicis abans de començar la pràctica de Ciutats i Franquícies. En els exercicis de codi, entrega les classes o els camps anotats que es demanen. Usa `Long` per als identificadors i inclou un constructor públic o protegit sense paràmetres en cada entitat que crees.
+
+### 1. Anotacions d'una entitat
+
+Llig este fragment de la classe `Producte`.
+
+```java
+@Entity
+@Table(name = "productes")
+public class Producte {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 150)
+    private String nom;
+
+    @Column(unique = true)
+    private String codi;
+}
+```
+
+Explica què indica cadascuna de les cinc anotacions. Si la taula `productes` ja està creada, indica quina columna ha de ser la clau primària, qui li ha de donar valor en inserir un producte i quines restriccions ha de tindre l'esquema per a `nom` i `codi`.
+
+### 2. Camps i identificadors d'un alumne
+
+Crea l'entitat `Alumne` per a la taula `ALUMNE`, amb les columnes `id`, `nom`, `cognoms` i `edat`. La base de dades genera l'identificador quan inserix la fila. El nom és obligatori i l'edat pot ser `NULL`. Tria un tipus Java que permeta representar una edat desconeguda.
+
+### 3. Camps persistents i auxiliars d'un document
+
+Crea l'entitat `Document` per a la taula `ARXIUS_DIGITALS`. La clau primària és `id` i el programa li assigna el valor. Mapa la columna obligatòria `titol` amb l'atribut `nom` i la columna `dades_bin`, de tipus `BLOB`, amb l'atribut `contingut`. Declara `contingut` com a `byte[]` amb `@Lob`. Afig un camp `seleccionat` de tipus `boolean` amb `@Transient` per recordar si l'usuari ha seleccionat el document en pantalla. Explica què es guarda en la taula quan canvia cada un d'eixos dos camps.
+
+### 4. Precisió i escala d'un preu
+
+Indica la definició SQL equivalent de la columna `preu` en PostgreSQL. Explica què representen els valors `10` i `2`.
+
+```java
+@Column(name = "preu", precision = 10, scale = 2, nullable = false)
+private BigDecimal preu;
+```
+
+### 5. Relació entre departaments i empleats
+
+Crea les entitats `Departament` i `Empleat` a partir d'este esquema. Els identificadors són assignats pel programa.
+
+```text
+DEPARTAMENT(id PK, nom)
+EMPLEAT(id PK, nom, departament_id NOT NULL FK → DEPARTAMENT.id)
+```
+
+- Des de l'empleat s'ha de poder consultar el seu departament. Des del departament s'han de poder consultar els seus empleats. Indica quina anotació va en cada costat i quin atribut determina el valor de la clau forana.
+- La col·lecció d'empleats ha de ser `LAZY`. Explica què pot ajornar JPA quan el programa consulta un departament i què exigiria `EAGER`.
+- En este exercici, eliminar un departament amb JPA ha d'eliminar els seus empleats. Configura la cascada perquè es propague l'eliminació. Explica què passaria amb `CascadeType.MERGE` i quines operacions addicionals es propagarien amb `CascadeType.ALL`.
+
+### 6. Relació entre un usuari i el seu perfil
+
+Crea les entitats `Usuari` i `Perfil` a partir de l'esquema següent. Els identificadors són assignats pel programa.
+
+```text
+COMPTES_USUARI(id PK, nom, correu_electronic UNIQUE)
+PERFIL(id PK, biografia, usuari_id NOT NULL UNIQUE FK → COMPTES_USUARI.id)
+```
+
+En `Usuari`, mapa la columna `correu_electronic` amb l'atribut `correu`. Cada perfil pertany a un usuari i un usuari pot tindre un perfil o cap. Mapa la relació en els dos sentits. Indica quin camp porta `@JoinColumn` i quina restricció SQL impedix que un usuari tinga més d'un perfil.
+
+### 7. Matrícules amb taula d'unió
+
+Cada alumne es pot matricular en diversos cursos i cada curs pot tindre diversos alumnes. Partix de l'entitat `Alumne` de l'exercici 2 i crea l'entitat `Curs` per a `CURS(id PK, nom)`, amb un `id` assignat pel programa. La taula d'unió és esta.
+
+```text
+ALUMNE_CURS(alumne_id FK → ALUMNE.id, curs_id FK → CURS.id)
+PRIMARY KEY (alumne_id, curs_id)
+```
+
+Declara `Alumne.cursos` com a col·lecció propietària i afig la col·lecció inversa en `Curs`. Usa `@ManyToMany` en els dos sentits. Indica quina de les dues claus foranes va en `joinColumns` i quina en `inverseJoinColumns` dins de `@JoinTable`. Escriu el nom del camp propietari en `mappedBy`.
+
+### 8. Matrícules amb entitat pròpia
+
+En una altra versió del mateix model, la taula d'unió ha de guardar també la data de cada matrícula. Es farà servir esta taula en lloc d'`ALUMNE_CURS`.
+
+```text
+MATRICULA(id PK, alumne_id NOT NULL FK → ALUMNE.id,
+          curs_id NOT NULL FK → CURS.id, data_matricula DATE NOT NULL)
+UNIQUE (alumne_id, curs_id)
+```
+
+Crea l'entitat `Matricula`. La base de dades genera l'`id`. Mapa la columna `data_matricula` amb el camp `dataMatricula` de tipus `LocalDate` (de `java.time`). Mapa les referències a l'alumne i al curs. Substituïx les col·leccions de l'exercici anterior per col·leccions de matrícules. Dibuixa un esquema amb les tres entitats i indica les cardinalitats. Explica per què ara la data és un atribut de `Matricula` i què faltaria si només mantingueres la col·lecció de cursos de l'exercici anterior.
+
+### 9. Relacions encadenades entre clients, comandes i línies
+
+Crea les entitats `Client`, `Comanda` i `Linia` a partir de l'esquema següent. Els identificadors són assignats pel programa.
+
+```text
+CLIENT(id PK, nom)
+COMANDES_CLIENT(id PK, data_comanda DATE NOT NULL, client_id NOT NULL FK → CLIENT.id)
+LINIA(id PK, producte, quantitat INTEGER NOT NULL,
+      comanda_id NOT NULL FK → COMANDES_CLIENT.id)
+```
+
+Mapa les dues relacions en els dos sentits. Cada comanda pertany a un client i cada línia pertany a una comanda. Des d'un client s'han de poder consultar les seues comandes i, des d'una comanda, les seues línies. En `Comanda`, mapa la columna `data_comanda` amb l'atribut `data` de tipus `LocalDate`. Indica quins camps són propietaris de les dues relacions i en quina taula està cada clau forana.
+
 ## 3. Ampliació. Claus primàries compartides i compostes
 
 Estos dos exemples amplien el mapatge bàsic. Per a la pràctica de Ciutats i Franquícies, aplica els apartats 1 i 2. La fitxa turística i l'entitat intermèdia de les obertures tenen un identificador propi.
@@ -410,3 +513,16 @@ public class Assignacio {
     }
 }
 ```
+
+### Exercici d'ampliació. Usuaris i rols amb clau composta
+
+Un usuari pot tindre diversos rols i un rol es pot assignar a diversos usuaris. La parella d'identificadors és la clau primària de la taula intermèdia.
+
+```text
+USUARI(id PK, nom, email UNIQUE)
+ROL(id PK, nom UNIQUE)
+USUARI_ROL(usuari_id NOT NULL FK → USUARI.id, rol_id NOT NULL FK → ROL.id)
+PRIMARY KEY (usuari_id, rol_id)
+```
+
+Crea `Usuari`, `Rol` i `UsuariRol`. Els identificadors d'usuari i de rol els assigna el programa. Reflectix les restriccions `UNIQUE` de l'esquema. Mapa `UsuariRol` amb dues relacions `@ManyToOne` i representa la seua clau amb `@Embeddable` i `@EmbeddedId`. Usa `@MapsId` per indicar quina part de la clau aporta cada relació. Inclou `equals()` i `hashCode()` en la classe de la clau.
