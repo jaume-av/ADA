@@ -163,3 +163,76 @@ Ha d'aparéixer una sola fila amb `Pepe`, `Aragó` i `IdDepartament = 1`.
 ## Restauració de les dades inicials
 
 Para el programa i tanca la connexió del client SQLite. Canvia el nom de la base de treball `empresa.sqlite`. Fes una còpia d'`empresa-inicial.sqlite` i posa a la còpia el nom `empresa.sqlite`.
+
+## 6. Exercicis d'ampliació
+
+Partix de la pràctica guiada acabada. Fes cada exercici en una còpia del projecte i recupera les dades inicials abans de començar. Pots canviar les crides del `main` i adaptar els mètodes que ja tens.
+
+### Consulta d'altres empleats
+
+Deixa en el `main` la prova de connexió i dues crides a `mostraEmpleat()`. La primera ha de buscar **Marta Soler** i la segona, **Sergi Navarro**. Busca els seus NIF en la taula `Empleats`. Abans d'executar el programa, consulta a quin departament pertany cadascun.
+
+**Comprovació.** La consola ha de mostrar `Marta treballa a Desenvolupament` i `Sergi treballa a Comptabilitat`.
+
+**Solució. Línies modificades en `Practica.java`.** Dins del `try` del `main`, conserva `comprovaConnexio(emf);` i substituïx les línies següents per les dues consultes. Això lleva la consulta de Jaume, la declaració de `nifPepe` i les tres crides de Pepe.
+
+```java
+comprovaConnexio(emf);
+mostraEmpleat(emf, "987654321");
+mostraEmpleat(emf, "444444444");
+```
+
+### Canvi de departament amb destinació variable
+
+En el guiat, `canviaDepartament()` busca Recursos Humans amb `em.find(Departament.class, 1)`. Afig un paràmetre `int idDepartament` al mateix mètode i usa'l en el lloc del `1`. Així podràs indicar el departament de destinació des del `main`.
+
+En el `main`, lleva les crides d'alta i canvi de Pepe. Consulta **Jaume Valls**, trasllada'l a **Comptabilitat** i torna'l a consultar.
+
+**Comprovació.** Jaume ha d'aparéixer primer en Desenvolupament i després en Comptabilitat. En SQLite, el seu `IdDepartament` ha de passar de `2` a `3`.
+
+**Solució. Línies modificades en `Practica.java`.** En `canviaDepartament()`, substituïx la signatura i la línia que busca el departament. El codi de la transacció es conserva.
+
+```diff
+-private static void canviaDepartament(EntityManagerFactory emf, String nif) {
++private static void canviaDepartament(EntityManagerFactory emf, String nif, int idDepartament) {
+-            Departament departament = em.find(Departament.class, 1);
++            Departament departament = em.find(Departament.class, idDepartament);
+```
+
+Dins del `try` del `main`, substituïx el bloc per este. `333333333` és el NIF de Jaume i `3` és l'identificador de Comptabilitat.
+
+```java
+comprovaConnexio(emf);
+String nifJaume = "333333333";
+mostraEmpleat(emf, nifJaume);
+canviaDepartament(emf, nifJaume, 3);
+mostraEmpleat(emf, nifJaume);
+```
+
+### Canvi de nom d'un atribut Java
+
+En `Departament.java`, renombra l'atribut `nom` a `nomDepartament`. Modifica el cos de `getNom()` perquè retorne l'atribut renombrat. Conserva el nom del mètode i l'anotació `@Column(name = "NomDepartament")`.
+
+En el `main`, deixa la prova de connexió i la consulta de **Marta Soler**. Executa el programa.
+
+**Comprovació.** La consola ha de continuar mostrant `Marta treballa a Desenvolupament`. L'anotació `@Column` indica a Hibernate que el nom es llig de la columna `NomDepartament`, encara que hàgem renombrat el camp Java.
+
+**Solució. Línies modificades en `Departament.java`.**
+
+```diff
+ @Column(name = "NomDepartament", nullable = false, length = 100)
+-private String nom;
++private String nomDepartament;
+
+ public String getNom() {
+-    return nom;
++    return nomDepartament;
+ }
+```
+
+**Línies modificades en `Practica.java`.** Dins del `try` del `main`, conserva la prova de connexió i substituïx les altres línies per la consulta de Marta.
+
+```java
+comprovaConnexio(emf);
+mostraEmpleat(emf, "987654321");
+```

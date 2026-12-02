@@ -472,8 +472,8 @@ Les entitats, les relacions i les consultes JPQL es poden reutilitzar quan el no
 
 [Especificació de Jakarta Persistence 3.1](https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1.html)
 
-### Raona
+### Nota sobre els canvis en les relacions
 
-1. Si afegixes un empleat a `Departament.empleats` sense assignar-li `Empleat.departament`, quin valor quedarà en `Empleats.IdDepartament`?
-2. Si vols guardar la data d'incorporació d'un empleat a un projecte, quina variant N:M faries servir i en quin atribut guardaries la data?
-3. Si elimines una participació d'un empleat, quina fila s'ha d'eliminar i quines han de continuar existint?
+- **Canvi de departament.** Si només afegixes l'empleat a `Departament.empleats`, la clau forana conserva el valor anterior. Per canviar-la, cal assignar el departament en `Empleat.departament`, que és el costat propietari.
+- **Dades de la participació.** La data d'incorporació correspon a una parella concreta d'empleat i projecte. Per això es guarda en un atribut com `dataIncorporacio` de l'entitat intermèdia `Assignacio`.
+- **Eliminació de la participació.** En el mapatge directe, retira el projecte de la col·lecció propietària. Si uses una entitat intermèdia, elimina l'`Assignacio`. En els dos casos s'elimina la fila que representa la participació i es conserven les files de l'empleat i del projecte.

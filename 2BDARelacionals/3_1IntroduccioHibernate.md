@@ -283,7 +283,7 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
        this.departament = departament;
    }
    ```
-2. En `Practica.java`, afig este mètode i completa els tres comentaris abans d'executar-lo. Substituïx els dos valors `null` inicials per les crides a `find()`. El mètode ja inclou la gestió de la transacció.
+2. En `Practica.java`, afig este mètode dins de la classe, fora del `main`.
 
    ```java
    private static void canviaDepartament(EntityManagerFactory emf, String nif) {
@@ -291,14 +291,14 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
            EntityTransaction tx = em.getTransaction();
            tx.begin();
            try {
-               Empleat empleat = null; // 1. Recupera l'empleat pel seu NIF.
-               Departament departament = null; // 2. Recupera Recursos Humans (id 1).
+               Empleat empleat = em.find(Empleat.class, nif);
+               Departament departament = em.find(Departament.class, 1);
 
                if (empleat == null || departament == null) {
                    throw new IllegalStateException("Falta l'empleat o el departament");
                }
 
-               // 3. Assigna el departament a l'empleat amb el setter.
+               empleat.setDepartament(departament);
                tx.commit();
            } catch (RuntimeException error) {
                if (tx.isActive()) {
@@ -309,6 +309,8 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
        }
    }
    ```
+
+   **Nota.** El `1` és l'identificador de Recursos Humans en la taula `Departaments`. L'empleat que recuperem amb `find()` està gestionat. Quan confirmem la transacció, Hibernate detecta el canvi fet amb `setDepartament()` i actualitza la clau forana.
 
 3. En el `try` del `main`, deixa la declaració i les crides en este orde. L'última obri un gestor nou i torna a llegir Pepe després del canvi.
 
@@ -323,10 +325,36 @@ Canvia Pepe de Desenvolupament a Recursos Humans. Al contrari que en l'alta, l'e
 
 4. Si Pepe encara estava en Desenvolupament, voràs l'`UPDATE` i el missatge `Pepe treballa a Recursos Humans`. Repetix la consulta SQL del punt 4. La mateixa fila ha de tindre `IdDepartament = 1`.
 
-**Raona.** En l'alta has cridat `persist()`. Per què el canvi de departament es guarda només amb l'assignació de la referència i el `commit()`?
+**Nota.** En l'alta, `persist()` incorpora l'empleat nou al context de persistència perquè es puga inserir. En el canvi de departament, `find()` ja retorna l'empleat gestionat. Per això, assignar-li el departament nou i confirmar la transacció és suficient perquè Hibernate genere l'`UPDATE`.
 
 ## Restauració de les dades inicials
 
 Per repetir la pràctica, para el programa i tanca el client SQLite si té la base oberta. Renomena `empresa.sqlite` per conservar la teua còpia. Copia `empresa-inicial.sqlite` al mateix directori i posa a la còpia el nom `empresa.sqlite`. Si vols observar l'alta abans del canvi, comenta temporalment la crida a `canviaDepartament(emf, nifPepe);`.
+
+## 6. Exercicis d'ampliació
+
+Partix de la pràctica guiada acabada. Fes cada exercici en una còpia del projecte i recupera les dades inicials abans de començar. Pots canviar les crides del `main` i adaptar els mètodes que ja tens.
+
+### Consulta d'altres empleats
+
+Deixa en el `main` la prova de connexió i dues crides a `mostraEmpleat()`. La primera ha de buscar **Marta Soler** i la segona, **Sergi Navarro**. Busca els seus NIF en la taula `Empleats`. Abans d'executar el programa, consulta a quin departament pertany cadascun.
+
+**Comprovació.** La consola ha de mostrar `Marta treballa a Desenvolupament` i `Sergi treballa a Comptabilitat`.
+
+### Canvi de departament amb destinació variable
+
+En el guiat, `canviaDepartament()` busca Recursos Humans amb `em.find(Departament.class, 1)`. Afig un paràmetre `int idDepartament` al mateix mètode i usa'l en el lloc del `1`. Així podràs indicar el departament de destinació des del `main`.
+
+En el `main`, lleva les crides d'alta i canvi de Pepe. Consulta **Jaume Valls**, trasllada'l a **Comptabilitat** i torna'l a consultar.
+
+**Comprovació.** Jaume ha d'aparéixer primer en Desenvolupament i després en Comptabilitat. En SQLite, el seu `IdDepartament` ha de passar de `2` a `3`.
+
+### Canvi de nom d'un atribut Java
+
+En `Departament.java`, renombra l'atribut `nom` a `nomDepartament`. Modifica el cos de `getNom()` perquè retorne l'atribut renombrat. Conserva el nom del mètode i l'anotació `@Column(name = "NomDepartament")`.
+
+En el `main`, deixa la prova de connexió i la consulta de **Marta Soler**. Executa el programa.
+
+**Comprovació.** La consola ha de continuar mostrant `Marta treballa a Desenvolupament`. L'anotació `@Column` indica a Hibernate que el nom es llig de la columna `NomDepartament`, encara que hàgem renombrat el camp Java.
 
 En el [3.2. JPA i mapatge de relacions]({% link 2BDARelacionals/3_2JPA.md %}) estudiarem amb més detall les operacions i el mapatge. L'[annex de configuració]({% link 2BDARelacionals/3AnnexHibernate.md %}) explica com es prepara un projecte com este.
