@@ -14,11 +14,15 @@ En el [3.1]({% link 2BDARelacionals/3_1IntroduccioHibernate.md %}) hem vist que,
 
 ## 1. De la taula a l'entitat
 
-Si volem llegir un departament, necessitem saber de quina taula ixen les dades, quina columna identifica la fila i en quin camp Java va cada valor. Posem eixa informació en les anotacions de la classe.
+Si volem llegir un departament, necessitem saber: 
+* de quina taula ixen les dades
+* quina columna identifica la fila i en quin camp Java va cada valor. 
+
+Tota esta   Posem eixa informació en les anotacions de la classe.
 
 ### Exemple. Del SQL a la classe Departament
 
-En la base de dades dels exercicis de JDBC, la taula es va crear així:
+En la base de dades dels exercicis de JDBC, vam crear la taula `Departaments` amb este script:
 
 ```sql
 CREATE TABLE Departaments (
@@ -61,9 +65,13 @@ public class Departament {
 }
 ```
 
-`@Entity` marca la classe com a entitat i `@Table` indica quina taula representa. `@Id` assenyala l’atribut que correspon a la clau primària. En `Departament`, la base genera l’identificador quan inserix la fila, tal com declara `@GeneratedValue(strategy = GenerationType.IDENTITY)`. En `Empleat`, el NIF ja té un valor que li donem en crear l’objecte. Per això porta `@Id` sense `@GeneratedValue`.
+* `@Entity` marca la classe com a entitat i `@Table` indica quina taula representa. 
+* `@Id` assenyala l’atribut que correspon a la clau primària. En `Departament`, la base genera l’identificador quan inserix la fila, tal com declara `@GeneratedValue(strategy = GenerationType.IDENTITY)`. 
+* En `Empleat`, el NIF ja té un valor que li donem en crear l’objecte. Per això porta `@Id` sense `@GeneratedValue`.
 
-Amb `@Column(name = "NomDepartament")` relacionem el camp Java `nom` amb una columna que té un nom diferent. `nullable = false` declara que el nom és obligatori, mentre que `responsable` pot ser nul. En SQLite, `VARCHAR(100)` per si sol no limita el text a 100 caràcters. Si cal imposar eixe límit, valida'l en l'aplicació o posa una restricció `CHECK` en l'esquema.
+Amb `@Column(name = "NomDepartament")` relacionem el camp Java `nom` amb una columna que té un nom diferent. 
+`nullable = false` declara que el nom és obligatori, mentre que `responsable` pot ser nul. 
+En SQLite, `VARCHAR(100)` per si sol no limita el text a 100 caràcters. Si cal imposar eixe límit, valida'l en l'aplicació o posa una restricció `CHECK` en l'esquema.
 
 ### Anotacions per a classes i atributs
 

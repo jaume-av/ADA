@@ -1,4 +1,4 @@
-# Exercicis JPA
+# 3.2.2. Exercicis JPA. Solucions comentades
 
 Resol estos exercicis abans de començar la pràctica de Ciutats i Franquícies. En els exercicis de codi, entrega les classes o els camps anotats que es demanen. Usa `Long` per als identificadors i inclou un constructor públic o protegit sense paràmetres en cada entitat que crees.
 
@@ -361,22 +361,36 @@ public class Curs {
 
 ### Enunciat
 
-En una altra versió del mateix model, la taula d'unió ha de guardar també la data de cada matrícula. Es farà servir esta taula en lloc d'`ALUMNE_CURS`.
+En una altra versió del mateix model, la taula d'unió ha de guardar també la data i l’estat de cada matrícula. Es farà servir esta taula en lloc d'`ALUMNE_CURS`.
 
 ```text
 MATRICULA(id PK, alumne_id NOT NULL FK → ALUMNE.id,
-          curs_id NOT NULL FK → CURS.id, data_matricula DATE NOT NULL)
+          curs_id NOT NULL FK → CURS.id, data_matricula DATE NOT NULL,
+          estat TEXT NOT NULL)
 UNIQUE (alumne_id, curs_id)
 ```
 
 Crea l'entitat `Matricula`. La base de dades genera l'`id`. Mapa la columna `data_matricula` amb el camp `dataMatricula` de tipus `LocalDate` (de `java.time`). Mapa les referències a l'alumne i al curs. Substituïx les col·leccions de l'exercici anterior per col·leccions de matrícules. Dibuixa un esquema amb les tres entitats i indica les cardinalitats. Explica per què ara la data és un atribut de `Matricula` i què faltaria si només mantingueres la col·lecció de cursos de l'exercici anterior.
 
+Crea l'enumeració `EstatMatricula` amb els valors `PENDENT` i `CONFIRMADA`. Mapa el camp `estat` de `Matricula` perquè a la columna es guarde el nom de la constant. Indica quina anotació i quina opció has usat i quin valor es guardarà si el camp val `EstatMatricula.CONFIRMADA`.
+
 ### Solució
+
+**`EstatMatricula.java`**
+
+```java
+public enum EstatMatricula {
+    PENDENT,
+    CONFIRMADA
+}
+```
 
 **`Matricula.java`**
 
 ```java
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -406,6 +420,11 @@ public class Matricula {
 
     @Column(name = "data_matricula", nullable = false)
     private LocalDate dataMatricula;
+
+    // La columna guarda el nom de la constant, per exemple CONFIRMADA.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estat", nullable = false)
+    private EstatMatricula estat;
 
     protected Matricula() {
     }
@@ -439,7 +458,9 @@ private List<Matricula> matricules = new ArrayList<>();
 Alumne (1) -------- (N) Matricula (N) -------- (1) Curs
 ```
 
-La data descriu la matrícula d'un alumne en un curs concret. Amb una col·lecció de cursos sabríem en quins cursos està matriculat l'alumne, però ens faltaria un atribut que represente la data de cada vincle.
+La data i l'estat descriuen la matrícula d'un alumne en un curs concret. Amb una col·lecció de cursos sabríem en quins cursos està matriculat l'alumne. Amb l'entitat `Matricula` podem consultar també la data i l'estat de cada vincle.
+
+`@Enumerated(EnumType.STRING)` fa que el valor `EstatMatricula.CONFIRMADA` es guarde com a `CONFIRMADA` en la columna `estat`.
 
 ## 9. Relacions encadenades entre clients, comandes i línies
 
