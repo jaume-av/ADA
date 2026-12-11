@@ -146,42 +146,39 @@ preu NUMERIC(10,2) NOT NULL
 
 ### Enunciat
 
-Crea les entitats `Departament` i `Empleat` a partir d'este esquema. Els identificadors són assignats pel programa.
+![Diagrama E/R de Departament i Empleat. Cada empleat pertany a un departament i cada departament agrupa zero o molts empleats.](../imatges/exercici-jpa-departaments-empleats.png)
 
-```text
-DEPARTAMENT(id PK, nom)
-EMPLEAT(id PK, nom, departament_id NOT NULL FK → DEPARTAMENT.id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `DEPARTAMENT` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `DEPARTAMENT` | `nom` | `VARCHAR(100)` | Nom del departament. |
+| `EMPLEAT` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `EMPLEAT` | `nom` | `VARCHAR(100)` | Nom de l’empleat. |
+| `EMPLEAT` | `departament_id` | `BIGINT` | Clau forana a `DEPARTAMENT.id`. `NOT NULL`. |
 
-- Des de l'empleat s'ha de poder consultar el seu departament. Des del departament s'han de poder consultar els seus empleats. Indica quina anotació va en cada costat i quin atribut determina el valor de la clau forana.
-- La col·lecció d'empleats ha de ser `LAZY`. Explica què pot ajornar JPA quan el programa consulta un departament i què exigiria `EAGER`.
-- En este exercici, eliminar un departament amb JPA ha d'eliminar els seus empleats. Configura la cascada perquè es propague l'eliminació. Explica què passaria amb `CascadeType.MERGE` i quines operacions addicionals es propagarien amb `CascadeType.ALL`.
+Crea `Departament` i `Empleat`. Des d’un empleat s’ha de poder consultar el seu departament. Des d’un departament, s’ha de poder consultar la llista dels seus empleats.
+
+Explica com reflectixes que cada empleat ha de tindre departament i quin camp canviaries per traslladar-lo.
 
 ### Solució
+
+La clau forana `EMPLEAT.departament_id` està en el costat N. Per això, `Empleat.departament` té el `@JoinColumn` i controla el vincle. `Departament.empleats` usa `mappedBy = "departament"` per consultar-lo en sentit invers.
+
+`optional = false` declara obligatori el departament en Java. `nullable = false` reflectix el `NOT NULL` de l’esquema. Per traslladar un empleat, canviem `Empleat.departament`.
 
 **`Departament.java`**
 
 ```java
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
 @Table(name = "DEPARTAMENT")
 public class Departament {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
-    @OneToMany(mappedBy = "departament", fetch = FetchType.LAZY,
-            cascade = CascadeType.REMOVE)
+    @OneToMany(mappedBy = "departament")
     private List<Empleat> empleats = new ArrayList<>();
 
     protected Departament() {
@@ -192,18 +189,13 @@ public class Departament {
 **`Empleat.java`**
 
 ```java
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "EMPLEAT")
 public class Empleat {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
     @ManyToOne(optional = false)
@@ -215,43 +207,42 @@ public class Empleat {
 }
 ```
 
-- `Empleat.departament` és el costat propietari. Determina el valor de `EMPLEAT.departament_id`. `mappedBy = "departament"` fa referència a eixe camp Java.
-- Amb `LAZY`, JPA pot ajornar la càrrega de la col·lecció d'empleats fins que s'hi accedix. Amb `EAGER`, la col·lecció ha d'estar carregada quan l'aplicació rep el departament. El proveïdor pot usar una o diverses consultes SQL.
-- `REMOVE` propaga l'eliminació del departament als empleats. `MERGE` propaga la còpia de l'estat a una instància gestionada. Si només configurem `MERGE` i intentem eliminar un departament amb empleats, la clau forana impedix esborrar-lo mentre hi haja files que hi apunten. `ALL` inclou `REMOVE`, `MERGE`, `PERSIST` (guardar entitats noves), `REFRESH` (tornar a llegir l'estat de la base) i `DETACH` (deixar de gestionar l'objecte).
-
 ## 6. Relació entre un usuari i el seu perfil
 
 ### Enunciat
 
-Crea les entitats `Usuari` i `Perfil` a partir de l'esquema següent. Els identificadors són assignats pel programa.
+![Diagrama E/R de Comptes d’usuari i Perfil. Cada perfil pertany a un usuari i un usuari pot tindre cap perfil o un.](../imatges/exercici-jpa-usuari-perfil.png)
 
-```text
-COMPTES_USUARI(id PK, nom, correu_electronic UNIQUE)
-PERFIL(id PK, biografia, usuari_id NOT NULL UNIQUE FK → COMPTES_USUARI.id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `COMPTES_USUARI` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `COMPTES_USUARI` | `nom` | `VARCHAR(100)` | Nom de l’usuari. |
+| `COMPTES_USUARI` | `correu_electronic` | `VARCHAR(150)` | Adreça de correu. `UNIQUE`. |
+| `PERFIL` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `PERFIL` | `biografia` | `VARCHAR(255)` | Text del perfil. |
+| `PERFIL` | `usuari_id` | `BIGINT` | Clau forana a `COMPTES_USUARI.id`. `NOT NULL` i `UNIQUE`. |
 
-En `Usuari`, mapa la columna `correu_electronic` amb l'atribut `correu`. Cada perfil pertany a un usuari i un usuari pot tindre un perfil o cap. Mapa la relació en els dos sentits. Indica quin camp porta `@JoinColumn` i quina restricció SQL impedix que un usuari tinga més d'un perfil.
+Crea `Usuari` i `Perfil`. Des d’un usuari s’ha de poder consultar el seu perfil, si en té, i des d’un perfil s’ha de poder consultar el titular. Anomena `correu` el camp Java que correspon a `correu_electronic`.
+
+Explica quina restricció impedix que dos perfils tinguen el mateix titular. Indica també quin camp podries ometre si l’aplicació només haguera de consultar el titular des del perfil.
 
 ### Solució
+
+El camp `Perfil.usuari` controla `PERFIL.usuari_id`. `UNIQUE` impedix que dos perfils tinguen el mateix titular. `NOT NULL` obliga cada perfil a tindre’n un. Si només volem anar del perfil a l’usuari, podem ometre `Usuari.perfil`.
 
 **`Usuari.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "COMPTES_USUARI")
 public class Usuari {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
-    @Column(name = "correu_electronic", unique = true)
+    @Column(name = "correu_electronic", length = 150, unique = true)
     private String correu;
 
     @OneToOne(mappedBy = "usuari")
@@ -265,18 +256,13 @@ public class Usuari {
 **`Perfil.java`**
 
 ```java
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "PERFIL")
 public class Perfil {
     @Id
     private Long id;
 
+    @Column(length = 255)
     private String biografia;
 
     @OneToOne(optional = false)
@@ -288,63 +274,75 @@ public class Perfil {
 }
 ```
 
-`Perfil.usuari` porta `@JoinColumn` perquè `usuari_id` està en la taula `PERFIL`. `NOT NULL` obliga cada perfil a tindre un usuari i `UNIQUE (usuari_id)` impedix que dos perfils apunten al mateix usuari. Un usuari pot existir sense cap fila associada en `PERFIL`.
-
-## 7. Matrícules amb taula d'unió
+## 7. Matrícules amb taula d’unió
 
 ### Enunciat
 
-Cada alumne es pot matricular en diversos cursos i cada curs pot tindre diversos alumnes. Partix de l'entitat `Alumne` de l'exercici 2 i crea l'entitat `Curs` per a `CURS(id PK, nom)`, amb un `id` assignat pel programa. La taula d'unió és esta.
+![Diagrama E/R d’Alumne i Curs. Es relacionen en els dos sentits a través de la taula d’unió ALUMNE_CURS.](../imatges/exercici-jpa-alumnes-cursos.png)
 
-```text
-ALUMNE_CURS(alumne_id FK → ALUMNE.id, curs_id FK → CURS.id)
-PRIMARY KEY (alumne_id, curs_id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `ALUMNE` | `id` | `BIGINT` | Clau primària. La genera la base de dades. |
+| `ALUMNE` | `nom` | `VARCHAR(255)` | Nom. `NOT NULL`. |
+| `ALUMNE` | `cognoms` | `VARCHAR(255)` | Cognoms. |
+| `ALUMNE` | `edat` | `INTEGER` | Edat. Admet `NULL`. |
+| `CURS` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `CURS` | `nom` | `VARCHAR(100)` | Nom del curs. |
+| `ALUMNE_CURS` | `alumne_id` | `BIGINT` | Clau forana a `ALUMNE.id`. `NOT NULL`. |
+| `ALUMNE_CURS` | `curs_id` | `BIGINT` | Clau forana a `CURS.id`. `NOT NULL`. |
 
-Declara `Alumne.cursos` com a col·lecció propietària i afig la col·lecció inversa en `Curs`. Usa `@ManyToMany` en els dos sentits. Indica quina de les dues claus foranes va en `joinColumns` i quina en `inverseJoinColumns` dins de `@JoinTable`. Escriu el nom del camp propietari en `mappedBy`.
+La parella `(alumne_id, curs_id)` és única.
+
+Reutilitza `Alumne` de l’exercici 2 del [3.2.1](../3.2.1-ExercicisJPA.md) i crea `Curs`. L’aplicació ha de poder consultar els cursos d’un alumne i els alumnes d’un curs.
+
+Decidix si necessites una classe per a `ALUMNE_CURS`. Justifica la decisió i indica quin camp canviaries per a afegir o retirar una participació.
 
 ### Solució
 
-En **`Alumne.java`**, afig estos imports.
+`ALUMNE_CURS` només guarda parelles d’identificadors. La podem mapar amb `@ManyToMany` i `@JoinTable`. En esta solució, triem `Alumne.cursos` com a camp propietari. `joinColumns` apunta a l’alumne i `inverseJoinColumns` al curs. `Curs.alumnes` usa `mappedBy = "cursos"`.
+
+Per afegir o retirar la participació, modifiquem `Alumne.cursos`. També podem triar `Curs.alumnes` com a costat propietari. En eixa variant, canvien de lloc `@JoinTable` i `mappedBy`, i s’intercanvien les claus foranes dins de `@JoinTable`.
+
+**`Alumne.java`**
 
 ```java
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+@Entity
+@Table(name = "ALUMNE")
+public class Alumne {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-import java.util.HashSet;
-import java.util.Set;
-```
+    @Column(nullable = false)
+    private String nom;
 
-Dins de la classe, afig la col·lecció propietària.
+    private String cognoms;
 
-```java
-@ManyToMany
-@JoinTable(
-    name = "ALUMNE_CURS",
-    joinColumns = @JoinColumn(name = "alumne_id"),
-    inverseJoinColumns = @JoinColumn(name = "curs_id")
-)
-private Set<Curs> cursos = new HashSet<>();
+    private Integer edat;
+
+    @ManyToMany
+    @JoinTable(
+        name = "ALUMNE_CURS",
+        joinColumns = @JoinColumn(name = "alumne_id", nullable = false),
+        inverseJoinColumns = @JoinColumn(name = "curs_id", nullable = false)
+    )
+    private Set<Curs> cursos = new HashSet<>();
+
+    protected Alumne() {
+    }
+}
 ```
 
 **`Curs.java`**
 
 ```java
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Table;
-
-import java.util.HashSet;
-import java.util.Set;
-
 @Entity
 @Table(name = "CURS")
 public class Curs {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
     @ManyToMany(mappedBy = "cursos")
@@ -355,26 +353,31 @@ public class Curs {
 }
 ```
 
-`joinColumns` conté `alumne_id` perquè `Alumne` és l'entitat que declara la taula d'unió. `inverseJoinColumns` conté `curs_id` perquè apunta al curs. En `Curs`, `mappedBy = "cursos"` indica quin camp d'`Alumne` controla el vincle.
-
 ## 8. Matrícules amb entitat pròpia
 
 ### Enunciat
 
-En una altra versió del mateix model, la taula d'unió ha de guardar també la data i l’estat de cada matrícula. Es farà servir esta taula en lloc d'`ALUMNE_CURS`.
+![Diagrama E/R d’Alumne, Matrícula i Curs. Cada matrícula correspon a un alumne i un curs.](../imatges/exercici-jpa-matricules.png)
 
-```text
-MATRICULA(id PK, alumne_id NOT NULL FK → ALUMNE.id,
-          curs_id NOT NULL FK → CURS.id, data_matricula DATE NOT NULL,
-          estat TEXT NOT NULL)
-UNIQUE (alumne_id, curs_id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `MATRICULA` | `id` | `BIGINT` | Clau primària. La genera la base de dades. |
+| `MATRICULA` | `alumne_id` | `BIGINT` | Clau forana a `ALUMNE.id`. `NOT NULL`. |
+| `MATRICULA` | `curs_id` | `BIGINT` | Clau forana a `CURS.id`. `NOT NULL`. |
+| `MATRICULA` | `data_matricula` | `DATE` | Data de la matrícula. `NOT NULL`. |
+| `MATRICULA` | `estat` | `TEXT` | Estat de la matrícula. `NOT NULL`. |
 
-Crea l'entitat `Matricula`. La base de dades genera l'`id`. Mapa la columna `data_matricula` amb el camp `dataMatricula` de tipus `LocalDate` (de `java.time`). Mapa les referències a l'alumne i al curs. Substituïx les col·leccions de l'exercici anterior per col·leccions de matrícules. Dibuixa un esquema amb les tres entitats i indica les cardinalitats. Explica per què ara la data és un atribut de `Matricula` i què faltaria si només mantingueres la col·lecció de cursos de l'exercici anterior.
+La parella `(alumne_id, curs_id)` és única. Conserva les taules `ALUMNE` i `CURS` de l’exercici 7. En esta versió, `MATRICULA` guarda la participació.
 
-Crea l'enumeració `EstatMatricula` amb els valors `PENDENT` i `CONFIRMADA`. Mapa el camp `estat` de `Matricula` perquè a la columna es guarde el nom de la constant. Indica quina anotació i quina opció has usat i quin valor es guardarà si el camp val `EstatMatricula.CONFIRMADA`.
+Des d’un alumne i des d’un curs s’han de poder consultar les matrícules. En cada matrícula s’han de poder consultar l’alumne, el curs, la data i l’estat. Anomena `dataMatricula` el camp Java de la data. Els estats són `PENDENT` i `CONFIRMADA`, i en la base de dades es guarda el nom de l’estat.
+
+Adapta les entitats de l’exercici anterior i explica en quina classe poses la data i l’estat.
 
 ### Solució
+
+La data i l’estat corresponen a la participació d’un alumne en un curs concret. Per això, els posem en `Matricula`, que també té una referència a l’alumne i una al curs.
+
+`Matricula.alumne` i `Matricula.curs` controlen les dues claus foranes. En `Alumne` i `Curs`, les col·leccions contenen ara matrícules. `@Enumerated(EnumType.STRING)` fa que `CONFIRMADA` es guarde com a text.
 
 **`EstatMatricula.java`**
 
@@ -388,23 +391,9 @@ public enum EstatMatricula {
 **`Matricula.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-
-import java.time.LocalDate;
-
 @Entity
-@Table(name = "MATRICULA",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"alumne_id", "curs_id"}))
+@Table(name = "MATRICULA", uniqueConstraints =
+    @UniqueConstraint(columnNames = {"alumne_id", "curs_id"}))
 public class Matricula {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -421,9 +410,8 @@ public class Matricula {
     @Column(name = "data_matricula", nullable = false)
     private LocalDate dataMatricula;
 
-    // La columna guarda el nom de la constant, per exemple CONFIRMADA.
     @Enumerated(EnumType.STRING)
-    @Column(name = "estat", nullable = false)
+    @Column(nullable = false)
     private EstatMatricula estat;
 
     protected Matricula() {
@@ -431,148 +419,209 @@ public class Matricula {
 }
 ```
 
-En `Alumne.java` i `Curs.java`, elimina els imports que s'usaven només en les col·leccions de l'exercici 7 i afig els següents.
+**`Alumne.java`**
 
 ```java
-import jakarta.persistence.OneToMany;
+@Entity
+@Table(name = "ALUMNE")
+public class Alumne {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-import java.util.ArrayList;
-import java.util.List;
+    @Column(nullable = false)
+    private String nom;
+
+    private String cognoms;
+
+    private Integer edat;
+
+    @OneToMany(mappedBy = "alumne")
+    private List<Matricula> matricules = new ArrayList<>();
+
+    protected Alumne() {
+    }
+}
 ```
 
-En **`Alumne.java`**, substituïx `cursos` per esta col·lecció.
+**`Curs.java`**
 
 ```java
-@OneToMany(mappedBy = "alumne")
-private List<Matricula> matricules = new ArrayList<>();
+@Entity
+@Table(name = "CURS")
+public class Curs {
+    @Id
+    private Long id;
+
+    @Column(length = 100)
+    private String nom;
+
+    @OneToMany(mappedBy = "curs")
+    private List<Matricula> matricules = new ArrayList<>();
+
+    protected Curs() {
+    }
+}
 ```
 
-En **`Curs.java`**, substituïx `alumnes` per esta col·lecció.
-
-```java
-@OneToMany(mappedBy = "curs")
-private List<Matricula> matricules = new ArrayList<>();
-```
-
-```text
-Alumne (1) -------- (N) Matricula (N) -------- (1) Curs
-```
-
-La data i l'estat descriuen la matrícula d'un alumne en un curs concret. Amb una col·lecció de cursos sabríem en quins cursos està matriculat l'alumne. Amb l'entitat `Matricula` podem consultar també la data i l'estat de cada vincle.
-
-`@Enumerated(EnumType.STRING)` fa que el valor `EstatMatricula.CONFIRMADA` es guarde com a `CONFIRMADA` en la columna `estat`.
-
-## 9. Relacions encadenades entre clients, comandes i línies
+## 9. Supòsit de mapatge. Centre esportiu
 
 ### Enunciat
 
-Crea les entitats `Client`, `Comanda` i `Linia` a partir de l'esquema següent. Els identificadors són assignats pel programa.
+![Diagrama E/R del centre esportiu. Cada abonat té una seu i pot tindre una targeta. Cada reserva unix un abonat i una activitat.](../imatges/exercici-jpa-centre-esportiu.png)
 
-```text
-CLIENT(id PK, nom)
-COMANDES_CLIENT(id PK, data_comanda DATE NOT NULL, client_id NOT NULL FK → CLIENT.id)
-LINIA(id PK, producte, quantitat INTEGER NOT NULL,
-      comanda_id NOT NULL FK → COMANDES_CLIENT.id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `SEU` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `SEU` | `nom` | `VARCHAR(100)` | Nom de la seu. |
+| `ABONAT` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `ABONAT` | `nom` | `VARCHAR(100)` | Nom de l’abonat. |
+| `ABONAT` | `seu_id` | `BIGINT` | Clau forana a `SEU.id`. `NOT NULL`. |
+| `TARGETA_ACCES` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `TARGETA_ACCES` | `codi` | `VARCHAR(20)` | Codi de la targeta. `UNIQUE`. |
+| `TARGETA_ACCES` | `abonat_id` | `BIGINT` | Clau forana a `ABONAT.id`. `NOT NULL` i `UNIQUE`. |
+| `ACTIVITAT` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `ACTIVITAT` | `nom` | `VARCHAR(100)` | Nom de l’activitat. |
+| `RESERVA` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `RESERVA` | `abonat_id` | `BIGINT` | Clau forana a `ABONAT.id`. `NOT NULL`. |
+| `RESERVA` | `activitat_id` | `BIGINT` | Clau forana a `ACTIVITAT.id`. `NOT NULL`. |
+| `RESERVA` | `data_reserva` | `DATE` | Data de la reserva. `NOT NULL`. |
 
-Mapa les dues relacions en els dos sentits. Cada comanda pertany a un client i cada línia pertany a una comanda. Des d'un client s'han de poder consultar les seues comandes i, des d'una comanda, les seues línies. En `Comanda`, mapa la columna `data_comanda` amb l'atribut `data` de tipus `LocalDate`. Indica quins camps són propietaris de les dues relacions i en quina taula està cada clau forana.
+La parella `(abonat_id, activitat_id)` de `RESERVA` és única.
+
+Crea el mapatge que permeta consultar:
+
+- La seu d’un abonat i els abonats d’una seu.
+- La targeta d’un abonat, si en té, i el titular d’una targeta.
+- Les reserves d’un abonat i les reserves d’una activitat.
+- L’abonat, l’activitat i la data des d’una reserva.
+
+Explica com has decidit el mapatge en cada cas i quin camp guarda el vincle.
 
 ### Solució
 
-**`Client.java`**
+| Relació | Com la deduïm de l’esquema? | Camp que controla la clau forana |
+|---|---|---|
+| Seu–Abonat | Molts abonats poden compartir `seu_id`. Cada abonat ha de tindre seu. | `Abonat.seu` |
+| Abonat–Targeta | `abonat_id` és únic en `TARGETA_ACCES`. Cada targeta té un titular i cada abonat pot tindre una targeta o cap. | `TargetaAcces.abonat` |
+| Abonat–Reserva | Diverses reserves poden tindre el mateix `abonat_id`. | `Reserva.abonat` |
+| Activitat–Reserva | Diverses reserves poden tindre el mateix `activitat_id`. | `Reserva.activitat` |
+
+La data pertany a la reserva. `Reserva` és una entitat amb identificador propi i dues referències. `Abonat` i `Activitat` poden recórrer la relació mitjançant les seues col·leccions de reserves.
+
+**`Seu.java`**
 
 ```java
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
-@Table(name = "CLIENT")
-public class Client {
+@Table(name = "SEU")
+public class Seu {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
-    @OneToMany(mappedBy = "client")
-    private List<Comanda> comandes = new ArrayList<>();
+    @OneToMany(mappedBy = "seu")
+    private List<Abonat> abonats = new ArrayList<>();
 
-    protected Client() {
+    protected Seu() {
     }
 }
 ```
 
-**`Comanda.java`**
+**`Abonat.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
-@Table(name = "COMANDES_CLIENT")
-public class Comanda {
+@Table(name = "ABONAT")
+public class Abonat {
     @Id
     private Long id;
 
-    @Column(name = "data_comanda", nullable = false)
-    private LocalDate data;
+    @Column(length = 100)
+    private String nom;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "client_id", nullable = false)
-    private Client client;
+    @JoinColumn(name = "seu_id", nullable = false)
+    private Seu seu;
 
-    @OneToMany(mappedBy = "comanda")
-    private List<Linia> linies = new ArrayList<>();
+    @OneToOne(mappedBy = "abonat")
+    private TargetaAcces targeta;
 
-    protected Comanda() {
+    @OneToMany(mappedBy = "abonat")
+    private List<Reserva> reserves = new ArrayList<>();
+
+    protected Abonat() {
     }
 }
 ```
 
-**`Linia.java`**
+**`TargetaAcces.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-
 @Entity
-@Table(name = "LINIA")
-public class Linia {
+@Table(name = "TARGETA_ACCES")
+public class TargetaAcces {
     @Id
     private Long id;
 
-    private String producte;
+    @Column(length = 20, unique = true)
+    private String codi;
 
-    @Column(nullable = false)
-    private int quantitat;
+    @OneToOne(optional = false)
+    @JoinColumn(name = "abonat_id", nullable = false, unique = true)
+    private Abonat abonat;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "comanda_id", nullable = false)
-    private Comanda comanda;
-
-    protected Linia() {
+    protected TargetaAcces() {
     }
 }
 ```
 
-`Comanda.client` controla `COMANDES_CLIENT.client_id` i `Linia.comanda` controla `LINIA.comanda_id`. Les col·leccions de `Client` i `Comanda` indiquen el nom de la referència propietària amb `mappedBy`.
+**`Activitat.java`**
+
+```java
+@Entity
+@Table(name = "ACTIVITAT")
+public class Activitat {
+    @Id
+    private Long id;
+
+    @Column(length = 100)
+    private String nom;
+
+    @OneToMany(mappedBy = "activitat")
+    private List<Reserva> reserves = new ArrayList<>();
+
+    protected Activitat() {
+    }
+}
+```
+
+**`Reserva.java`**
+
+```java
+@Entity
+@Table(name = "RESERVA", uniqueConstraints =
+    @UniqueConstraint(columnNames = {"abonat_id", "activitat_id"}))
+public class Reserva {
+    @Id
+    private Long id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "abonat_id", nullable = false)
+    private Abonat abonat;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "activitat_id", nullable = false)
+    private Activitat activitat;
+
+    @Column(name = "data_reserva", nullable = false)
+    private LocalDate dataReserva;
+
+    protected Reserva() {
+    }
+}
+```
 
 ## Exercici d'ampliació. Usuaris i rols amb clau composta
 
