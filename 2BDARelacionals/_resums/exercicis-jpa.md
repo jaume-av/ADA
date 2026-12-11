@@ -623,43 +623,117 @@ public class Reserva {
 }
 ```
 
-## Exercici d'ampliació. Usuaris i rols amb clau composta
+## Exercici d’ampliació. Soci i carnet amb clau compartida
 
 ### Enunciat
 
-Un usuari pot tindre diversos rols i un rol es pot assignar a diversos usuaris. La parella d'identificadors és la clau primària de la taula intermèdia.
+![Diagrama E/R de Soci i Carnet. Cada carnet pertany a un soci i cada soci pot tindre un carnet o cap. El carnet compartix l’identificador del soci.](../imatges/exercici-jpa-soci-carnet.png)
 
-```text
-USUARI(id PK, nom, email UNIQUE)
-ROL(id PK, nom UNIQUE)
-USUARI_ROL(usuari_id NOT NULL FK → USUARI.id, rol_id NOT NULL FK → ROL.id)
-PRIMARY KEY (usuari_id, rol_id)
-```
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `SOCI` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `SOCI` | `nom` | `VARCHAR(100)` | Nom del soci. |
+| `CARNET` | `soci_id` | `BIGINT` | Clau primària i clau forana a `SOCI.id`. `NOT NULL`. |
+| `CARNET` | `data_emissio` | `DATE` | Data d’emissió. `NOT NULL`. |
 
-Crea `Usuari`, `Rol` i `UsuariRol`. Els identificadors d'usuari i de rol els assigna el programa. Reflectix les restriccions `UNIQUE` de l'esquema. Mapa `UsuariRol` amb dues relacions `@ManyToOne` i representa la seua clau amb `@Embeddable` i `@EmbeddedId`. Usa `@MapsId` per indicar quina part de la clau aporta cada relació. Inclou `equals()` i `hashCode()` en la classe de la clau.
+Crea les entitats `Soci` i `Carnet`. Des del carnet s’ha de poder consultar el titular i, des del soci, el seu carnet si en té. Anomena `dataEmissio` el camp Java de la data.
+
+Explica quin valor identifica el carnet i en quina classe es declara el vincle.
 
 ### Solució
 
-Este exercici usa la seua pròpia classe `Usuari`, ajustada a les columnes del seu enunciat.
+`Carnet.soci` controla el vincle perquè `CARNET.soci_id` és la columna que apunta a `SOCI.id`. Eixa mateixa columna identifica el carnet. `@MapsId` indica que el soci aporta **tota la clau**. Per consultar el carnet des del soci, `mappedBy = "soci"` apunta al camp Java `Carnet.soci`.
+
+**`Soci.java`**
+
+```java
+@Entity
+@Table(name = "SOCI")
+public class Soci {
+    @Id
+    private Long id;
+
+    @Column(length = 100)
+    private String nom;
+
+    @OneToOne(mappedBy = "soci")
+    private Carnet carnet;
+
+    protected Soci() {
+    }
+}
+```
+
+**`Carnet.java`**
+
+```java
+@Entity
+@Table(name = "CARNET")
+public class Carnet {
+    @Id
+    @Column(name = "soci_id")
+    private Long id;
+
+    @MapsId
+    @OneToOne(optional = false)
+    @JoinColumn(name = "soci_id", nullable = false)
+    private Soci soci;
+
+    @Column(name = "data_emissio", nullable = false)
+    private LocalDate dataEmissio;
+
+    protected Carnet() {
+    }
+}
+```
+
+## Exercici d’ampliació. Usuaris i rols amb clau composta
+
+### Enunciat
+
+![Diagrama E/R d’Usuari, Usuari_Rol i Rol. Cada assignació correspon a un usuari i un rol.](../imatges/exercici-jpa-usuaris-rols.png)
+
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `USUARI` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `USUARI` | `nom` | `VARCHAR(100)` | Nom de l’usuari. |
+| `USUARI` | `email` | `VARCHAR(150)` | Adreça de correu. `UNIQUE`. |
+| `ROL` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `ROL` | `nom` | `VARCHAR(100)` | Nom del rol. `UNIQUE`. |
+| `USUARI_ROL` | `usuari_id` | `BIGINT` | Clau forana a `USUARI.id`. `NOT NULL`. Forma part de la clau primària. |
+| `USUARI_ROL` | `rol_id` | `BIGINT` | Clau forana a `ROL.id`. `NOT NULL`. Forma part de la clau primària. |
+
+La clau primària d’`USUARI_ROL` és la parella `(usuari_id, rol_id)`.
+
+Crea `Usuari`, `Rol` i `UsuariRol`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
+
+Explica com representes la clau primària en Java i d’on ix cada valor.
+
+### Solució
+
+La fila d’`USUARI_ROL` s’identifica amb dos valors. `UsuariRolId` els agrupa i el camp `id` d’`UsuariRol` els incorpora com a clau amb `@EmbeddedId`. `equals()` compara els dos identificadors i `hashCode()` es calcula a partir dels mateixos valors.
+
+- `UsuariRol.usuari` controla la columna `usuari_id`. `@MapsId("usuariId")` indica que l’identificador de l’usuari aporta eixa part de la clau.
+- `UsuariRol.rol` controla la columna `rol_id`. `@MapsId("rolId")` indica que l’identificador del rol aporta l’altra part.
+- `Usuari.assignacions` permet consultar les assignacions de l’usuari. `mappedBy = "usuari"` apunta al camp Java `UsuariRol.usuari`.
 
 **`Usuari.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "USUARI")
 public class Usuari {
     @Id
     private Long id;
 
+    @Column(length = 100)
     private String nom;
 
-    @Column(unique = true)
+    @Column(length = 150, unique = true)
     private String email;
+
+    @OneToMany(mappedBy = "usuari")
+    private List<UsuariRol> assignacions = new ArrayList<>();
 
     protected Usuari() {
     }
@@ -669,18 +743,13 @@ public class Usuari {
 **`Rol.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "ROL")
 public class Rol {
     @Id
     private Long id;
 
-    @Column(unique = true)
+    @Column(length = 100, unique = true)
     private String nom;
 
     protected Rol() {
@@ -691,12 +760,6 @@ public class Rol {
 **`UsuariRolId.java`**
 
 ```java
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-
-import java.io.Serializable;
-import java.util.Objects;
-
 @Embeddable
 public class UsuariRolId implements Serializable {
     @Column(name = "usuari_id")
@@ -727,13 +790,6 @@ public class UsuariRolId implements Serializable {
 **`UsuariRol.java`**
 
 ```java
-import jakarta.persistence.EmbeddedId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.MapsId;
-import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "USUARI_ROL")
 public class UsuariRol {
@@ -759,5 +815,3 @@ public class UsuariRol {
     }
 }
 ```
-
-La clau primària és la parella `(usuari_id, rol_id)`. En guardar un `UsuariRol`, JPA pren l'identificador d'`usuari` per omplir `id.usuariId` i el de `rol` per omplir `id.rolId`. `equals()` compara els dos valors i `hashCode()` els usa per calcular el codi de la clau.
