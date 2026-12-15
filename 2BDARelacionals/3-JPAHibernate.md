@@ -13,7 +13,7 @@ En el [tema de JDBC]({% link 2BDARelacionals/2-JDBC.md %}) preparàvem l'SQL i c
 - [3.1. Introducció i pràctica guiada]({% link 2BDARelacionals/3.1-IntroduccioHibernate.md %}). Comença ací. Amb un projecte configurat, comprova com Hibernate executa una consulta, una inserció i una actualització.
 - [3.2. Entitats i anotacions JPA]({% link 2BDARelacionals/3.2-JPA.md %}). Mapa classes i atributs amb les anotacions bàsiques. Practica-ho amb els [exercicis de JPA]({% link 2BDARelacionals/3.2.1-ExercicisJPA.md %}).
 - [3.3. Mapatge de relacions]({% link 2BDARelacionals/3.3-RelacionsJPA.md %}). Mapa les cardinalitats i identifica el costat propietari. Aplica-ho als [exercicis de relacions]({% link 2BDARelacionals/3.3.1-ExercicisRelacionsJPA.md %}).
-- [3.4. Ampliació. Claus primàries compartides i compostes]({% link 2BDARelacionals/3.4-AmpliacioJPA.md %}). Consulta les variants de clau compartida i composta i resol l’[exercici d’ampliació]({% link 2BDARelacionals/3.4.1-ExercicisAmpliacioJPA.md %}).
+- [3.4. Mapatge de claus primàries compostes en JPA]({% link 2BDARelacionals/3.4-AmpliacioJPA.md %}). Aprén a mapar una entitat intermèdia quan les dos claus foranes formen la clau primària. Practica amb els [exercicis de claus primàries compostes]({% link 2BDARelacionals/3.4.1-ExercicisAmpliacioJPA.md %}).
 - [3.5. Exercici de JPA. Ciutats i franquícies]({% link 2BDARelacionals/3.5-ExerciciCiutatsJPA.md %}). Crea les entitats i comprova els quatre tipus de relació sobre les taules d'una altra base de dades.
 - [3.6. Annex. Configuració de Hibernate amb SQLite]({% link 2BDARelacionals/3.6-AnnexHibernate.md %}). Consulta com es prepara el projecte i què significa cada opció de configuració.
 
@@ -60,9 +60,10 @@ Si la base ja està creada, comprova les restriccions en l'SQL. Les opcions de l
 | Què fa una cascada? | Propaga una operació a l'entitat associada. `PERSIST` propaga l'alta, `MERGE` la còpia d'estat a una instància gestionada, `REMOVE` l'eliminació, `REFRESH` la relectura i `DETACH` la desvinculació del context. `ALL` inclou les cinc operacions. |
 | Quina diferència hi ha entre `REMOVE` i `orphanRemoval`? | En l'exemple de la fitxa turística, `REMOVE` propaga l'eliminació quan elimines la ciutat. Amb `orphanRemoval = true`, retirar la fitxa d'una ciutat gestionada elimina la fitxa encara que la ciutat es conserve. |
 
-### Claus compartides i compostes (ampliació)
+### Claus primàries compostes
 
-- **Clau compartida.** En el 1:1 d'`Acreditacio`, `@MapsId` fa que la relació amb `Empleat` aporte tot l'identificador.
-- **Clau composta.** `@Embeddable` marca la classe que agrupa els valors de la clau. `@EmbeddedId` marca el camp que conté la clau completa. `@MapsId("empleatNif")` indica quina part aporta una relació. `equals()` i `hashCode()` treballen amb els dos valors de la clau.
+- **`@Embeddable`** en la classe `AssignacioId` permet agrupar el NIF de l’empleat i l’identificador del projecte. Els mètodes `equals()` i `hashCode()` utilitzen els dos valors.
+- **`@EmbeddedId`** en el camp `Assignacio.id` indica que l’objecte `AssignacioId` conté tota la clau primària.
+- **`@MapsId("empleatNif")`** en `Assignacio.empleat` indica que el NIF de l’empleat ompli el camp `empleatNif` de la clau. De la mateixa manera, `@MapsId("projecteId")` en `Assignacio.projecte` indica que el projecte aporta el valor de `projecteId`.
 
 Per comprovar que ho tens clar, torna als [exercicis de JPA]({% link 2BDARelacionals/3.2.1-ExercicisJPA.md %}) i als [exercicis de relacions]({% link 2BDARelacionals/3.3.1-ExercicisRelacionsJPA.md %}). Abans d'escriure les anotacions, indica quina taula correspon a cada classe, on es guarda la clau forana i quin camp Java controla la relació.

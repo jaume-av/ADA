@@ -623,71 +623,7 @@ public class Reserva {
 }
 ```
 
-## Exercici d’ampliació. Soci i carnet amb clau compartida
-
-### Enunciat
-
-![Diagrama E/R de Soci i Carnet. Cada carnet pertany a un soci i cada soci pot tindre un carnet o cap. El carnet compartix l’identificador del soci.](../imatges/exercici-jpa-soci-carnet.png)
-
-| Taula | Camp | Tipus | Descripció i restriccions |
-|---|---|---|---|
-| `SOCI` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
-| `SOCI` | `nom` | `VARCHAR(100)` | Nom del soci. |
-| `CARNET` | `soci_id` | `BIGINT` | Clau primària i clau forana a `SOCI.id`. `NOT NULL`. |
-| `CARNET` | `data_emissio` | `DATE` | Data d’emissió. `NOT NULL`. |
-
-Crea les entitats `Soci` i `Carnet`. Des del carnet s’ha de poder consultar el titular i, des del soci, el seu carnet si en té. Anomena `dataEmissio` el camp Java de la data.
-
-Explica quin valor identifica el carnet i en quina classe es declara el vincle.
-
-### Solució
-
-`Carnet.soci` controla el vincle perquè `CARNET.soci_id` és la columna que apunta a `SOCI.id`. Eixa mateixa columna identifica el carnet. `@MapsId` indica que el soci aporta **tota la clau**. Per consultar el carnet des del soci, `mappedBy = "soci"` apunta al camp Java `Carnet.soci`.
-
-**`Soci.java`**
-
-```java
-@Entity
-@Table(name = "SOCI")
-public class Soci {
-    @Id
-    private Long id;
-
-    @Column(length = 100)
-    private String nom;
-
-    @OneToOne(mappedBy = "soci")
-    private Carnet carnet;
-
-    protected Soci() {
-    }
-}
-```
-
-**`Carnet.java`**
-
-```java
-@Entity
-@Table(name = "CARNET")
-public class Carnet {
-    @Id
-    @Column(name = "soci_id")
-    private Long id;
-
-    @MapsId
-    @OneToOne(optional = false)
-    @JoinColumn(name = "soci_id", nullable = false)
-    private Soci soci;
-
-    @Column(name = "data_emissio", nullable = false)
-    private LocalDate dataEmissio;
-
-    protected Carnet() {
-    }
-}
-```
-
-## Exercici d’ampliació. Usuaris i rols amb clau composta
+## 3.4.1. Exercici 1. Usuaris i rols amb clau composta
 
 ### Enunciat
 
@@ -707,7 +643,7 @@ La clau primària d’`USUARI_ROL` és la parella `(usuari_id, rol_id)`.
 
 > **Nota.** Com que `USUARI_ROL` només conté les dos claus foranes, podríem mapar la relació directament amb `@ManyToMany`. En este exercici representarem cada fila amb una entitat `UsuariRol` per practicar el mapatge de la clau primària composta.
 
-Crea `Usuari`, `Rol` i `UsuariRol`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
+Crea les entitats `Usuari`, `Rol` i `UsuariRol` i la classe `UsuariRolId` amb els camps `usuariId` i `rolId`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
 
 Explica com representes la clau primària en Java i d’on ix cada valor.
 
@@ -814,6 +750,362 @@ public class UsuariRol {
     public UsuariRol(Usuari usuari, Rol rol) {
         this.usuari = usuari;
         this.rol = rol;
+    }
+}
+```
+
+## 3.4.1. Exercici 2. Matrícules amb clau composta
+
+### Enunciat
+
+En l’exercici 8 del [3.3.1](../3.3.1-ExercicisRelacionsJPA.md), la matrícula tenia un identificador propi. Ara la taula `MATRICULA` **ja no té la columna `id`**. Cada alumne només es pot matricular una vegada en cada curs.
+
+![Cada matrícula correspon a un alumne i un curs. Tant un alumne com un curs poden tindre diverses matrícules.](../imatges/exercici-jpa-matricules.png)
+
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `ALUMNE` | `id` | `BIGINT` | Clau primària. La genera la base de dades. |
+| `ALUMNE` | `nom` | `VARCHAR(255)` | Nom. `NOT NULL`. |
+| `ALUMNE` | `cognoms` | `VARCHAR(255)` | Cognoms. |
+| `ALUMNE` | `edat` | `INTEGER` | Edat. Admet `NULL`. |
+| `CURS` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `CURS` | `nom` | `VARCHAR(100)` | Nom del curs. |
+| `MATRICULA` | `alumne_id` | `BIGINT` | Clau forana a `ALUMNE.id`. Forma part de la clau primària. `NOT NULL`. |
+| `MATRICULA` | `curs_id` | `BIGINT` | Clau forana a `CURS.id`. Forma part de la clau primària. `NOT NULL`. |
+| `MATRICULA` | `data_matricula` | `DATE` | Data de matrícula. `NOT NULL`. |
+| `MATRICULA` | `estat` | `TEXT` | `PENDENT` o `CONFIRMADA`. `NOT NULL`. |
+
+1. Representa la clau primària de `MATRICULA` amb la classe `MatriculaId` i els camps `alumneId` i `cursId`.
+2. Mapa `Matricula` de manera que des de cada matrícula es puguen consultar l’alumne i el curs. Usa `LocalDate dataMatricula` i `EstatMatricula estat`. Guarda el nom de cada constant de l’enumeració.
+3. En `Alumne` i `Curs`, permet consultar la llista de matrícules de cadascun. Pots reutilitzar les dos entitats i l’enumeració de l’exercici 8.
+4. Explica quins valors identifiquen la matrícula de l’alumne `12` en el curs `4` i si canvien quan es confirma la matrícula.
+
+### Solució
+
+La matrícula s’identifica amb la parella **`(12, 4)`**. En confirmar-la canvia `estat` i la clau es manté. La data i l’estat pertanyen a la matrícula i queden fora de `MatriculaId`.
+
+| Referència en `Matricula` | Camp de `MatriculaId` que indica `@MapsId` | Columna que indica `@JoinColumn` | Valor |
+|---|---|---|---|
+| `alumne` | `alumneId` | `alumne_id` | `12` |
+| `curs` | `cursId` | `curs_id` | `4` |
+
+En `Matricula` substituïm l’identificador autogenerat de l’exercici 8 per `@EmbeddedId`. La clau primària ja impedix repetir la parella. Les col·leccions d’`Alumne` i `Curs` es mantenen igual perquè `mappedBy` continua apuntant als camps `alumne` i `curs` de `Matricula`.
+
+**`MatriculaId.java`**
+
+```java
+@Embeddable
+public class MatriculaId implements Serializable {
+    @Column(name = "alumne_id")
+    private Long alumneId;
+
+    @Column(name = "curs_id")
+    private Long cursId;
+
+    public MatriculaId() {
+    }
+
+    @Override
+    public boolean equals(Object altre) {
+        if (altre instanceof MatriculaId clau) {
+            return Objects.equals(alumneId, clau.alumneId)
+                && Objects.equals(cursId, clau.cursId);
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(alumneId, cursId);
+    }
+}
+```
+
+**`EstatMatricula.java`**
+
+```java
+public enum EstatMatricula {
+    PENDENT,
+    CONFIRMADA
+}
+```
+
+**`Matricula.java`**
+
+```java
+@Entity
+@Table(name = "MATRICULA")
+public class Matricula {
+    @EmbeddedId
+    private MatriculaId id = new MatriculaId();
+
+    @MapsId("alumneId")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "alumne_id", nullable = false)
+    private Alumne alumne;
+
+    @MapsId("cursId")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "curs_id", nullable = false)
+    private Curs curs;
+
+    @Column(name = "data_matricula", nullable = false)
+    private LocalDate dataMatricula;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstatMatricula estat;
+
+    protected Matricula() {
+    }
+}
+```
+
+**`Alumne.java`**
+
+```java
+@Entity
+@Table(name = "ALUMNE")
+public class Alumne {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String nom;
+
+    private String cognoms;
+
+    private Integer edat;
+
+    @OneToMany(mappedBy = "alumne")
+    private List<Matricula> matricules = new ArrayList<>();
+
+    protected Alumne() {
+    }
+}
+```
+
+**`Curs.java`**
+
+```java
+@Entity
+@Table(name = "CURS")
+public class Curs {
+    @Id
+    private Long id;
+
+    @Column(length = 100)
+    private String nom;
+
+    @OneToMany(mappedBy = "curs")
+    private List<Matricula> matricules = new ArrayList<>();
+
+    protected Curs() {
+    }
+}
+```
+
+## Material complementari del professorat. Clau compartida 1:1
+
+Un empleat pot tindre una acreditació o cap, i cada acreditació pertany a un únic empleat.
+
+![Relació 1:1 entre Empleats i Acreditacions. EmpleatNIF és clau primària i forana d’Acreditacions.](../imatges/acreditacions-clau-compartida.png)
+
+Com que dos acreditacions no poden pertànyer al mateix empleat, el NIF del titular ja identifica cada acreditació.
+
+Podem prescindir de `IdAcreditacio` i utilitzar `EmpleatNIF` com a **clau primària i clau forana al mateix temps**. És el que anomenem **clau primària compartida**.
+
+### Base de dades
+
+`EmpleatNIF` fa dos papers. Com a clau primària, identifica l’acreditació i impedix repetir el NIF. Com a clau forana, exigix que eixe NIF corresponga a un empleat.
+
+```sql
+CREATE TABLE Empleats (
+    NIF VARCHAR(9) PRIMARY KEY,
+    Nom VARCHAR(100)
+);
+
+CREATE TABLE Acreditacions (
+    EmpleatNIF VARCHAR(9) NOT NULL PRIMARY KEY REFERENCES Empleats(NIF)
+);
+
+INSERT INTO Empleats (NIF, Nom) VALUES ('333333333', 'Jaume');
+INSERT INTO Acreditacions (EmpleatNIF) VALUES ('333333333');
+```
+
+### Camps de la relació
+
+En `Acreditacio.java` necessitem dos camps per a una mateixa columna SQL.
+
+![La columna EmpleatNIF identifica l’acreditació en el camp nif i permet consultar el titular amb la referència empleat. @MapsId vincula els dos camps.](../imatges/mapatge-clau-compartida.png)
+
+Amb **`@MapsId`** indiquem a JPA que use l’identificador del titular com a identificador de l’acreditació. Per això `EmpleatNIF` apareix en les dos anotacions, `@Column` i `@JoinColumn`, encara que en la taula només hi ha una columna.
+
+```java
+@Id
+@Column(name = "EmpleatNIF")
+private String nif;
+
+@MapsId
+@OneToOne(optional = false)
+@JoinColumn(name = "EmpleatNIF")
+private Empleat empleat;
+```
+
+- `@Id` indica que el camp `nif` identifica l’acreditació. `@Column` el vincula amb la columna SQL `EmpleatNIF`.
+- `@OneToOne(optional = false)` representa la relació amb el titular obligatori. `@JoinColumn` indica que el vincle es guarda en eixa mateixa columna.
+- **`@MapsId`** indica d’on ix el valor de `nif`: JPA el pren de l’identificador de l’objecte `empleat`. Ací va sense paràmetres perquè el titular aporta **tota** la clau primària.
+
+Per tant, si el titular té el NIF `333333333`, eixe és també l’identificador de la seua acreditació.
+
+### Estructura recomanada
+
+- **En `Acreditacio`**, usem un `String` per al NIF, igual que en `Empleat`, i una referència de tipus `Empleat` per al titular. En crear l’acreditació, només passem el titular al constructor. JPA obté el NIF en guardar-la.
+- **En `Empleat`**, afegim `Acreditacio acreditacio` si també volem consultar l’acreditació des de l’empleat. Amb `@OneToOne(mappedBy = "empleat")` indiquem que la relació ja està definida en el camp Java `Acreditacio.empleat`.
+
+### Comparativa amb el 3.3. Clau pròpia i clau compartida
+
+En el [3.3](../3.3-RelacionsJPA.md), l’acreditació de Jaume té el número `10` i el titular té el NIF `333333333`. Amb la clau compartida, **el NIF `333333333` identifica tant l’empleat com la seua acreditació**.
+
+| Què comparem | 3.3. Clau pròpia | Variant amb clau compartida |
+|---|---|---|
+| Clau primària d’`Acreditacions` | `IdAcreditacio` | `EmpleatNIF`. Desapareix `IdAcreditacio`. |
+| Funció d’`EmpleatNIF` | Clau forana que identifica el titular. | Clau forana i clau primària alhora. |
+| Camp amb `@Id` en `Acreditacio` | `Integer id` | `String nif`, del mateix tipus que `Empleat.nif`. |
+| Columna associada a `@Id` | `@Column(name = "IdAcreditacio")` | `@Column(name = "EmpleatNIF")` |
+| Origen de l’identificador | L’acreditació té un número independent del NIF. | `@MapsId` en `Acreditacio.empleat` indica que JPA pren el NIF del titular. |
+
+**La relació continua sent 1:1.** En els dos casos, `Acreditacio.empleat` és el costat propietari i conserva `@OneToOne(optional = false)`. La classe `Empleat` es manté igual, amb `@OneToOne(mappedBy = "empleat")` en el costat invers.
+
+En els dos exemples, `@JoinColumn` apunta a `EmpleatNIF`. En el 3.3 hi indiquem `unique = true` i `nullable = false`. Ací els ometem perquè l’script ja declara la columna com a `NOT NULL PRIMARY KEY`, de manera que el NIF és obligatori i no es pot repetir.
+
+### Exemple complet
+
+```java
+@Entity
+@Table(name = "Empleats")
+public class Empleat {
+    @Id
+    @Column(name = "NIF", length = 9)
+    private String nif;
+
+    @Column(name = "Nom", length = 100)
+    private String nom;
+
+    @OneToOne(mappedBy = "empleat")
+    private Acreditacio acreditacio;
+
+    public String getNom() {
+        return nom;
+    }
+
+    public Acreditacio getAcreditacio() {
+        return acreditacio;
+    }
+}
+```
+
+```java
+@Entity
+@Table(name = "Acreditacions")
+public class Acreditacio {
+    @Id
+    @Column(name = "EmpleatNIF")
+    private String nif;
+
+    @MapsId
+    @OneToOne(optional = false)
+    @JoinColumn(name = "EmpleatNIF")
+    private Empleat empleat;
+
+    protected Acreditacio() {
+    }
+
+    public Acreditacio(Empleat empleat) {
+        this.empleat = empleat;
+    }
+
+    public String getNif() {
+        return nif;
+    }
+
+    public Empleat getEmpleat() {
+        return empleat;
+    }
+}
+```
+
+**Consulta.** Amb un `EntityManager` obert (`em`), recuperem l’acreditació pel mateix NIF que identifica l’empleat.
+
+```java
+Acreditacio acreditacio = em.find(Acreditacio.class, "333333333");
+System.out.println(acreditacio.getEmpleat().getNom());
+System.out.println(acreditacio.getNif());
+```
+
+La consola mostra **Jaume** i **333333333**.
+
+## Exercici complementari. Soci i carnet amb clau compartida
+
+### Enunciat
+
+![Diagrama E/R de Soci i Carnet. Cada carnet pertany a un soci i cada soci pot tindre un carnet o cap. El carnet compartix l’identificador del soci.](../imatges/exercici-jpa-soci-carnet.png)
+
+| Taula | Camp | Tipus | Descripció i restriccions |
+|---|---|---|---|
+| `SOCI` | `id` | `BIGINT` | Clau primària. L’assigna el programa. |
+| `SOCI` | `nom` | `VARCHAR(100)` | Nom del soci. |
+| `CARNET` | `soci_id` | `BIGINT` | Clau primària i clau forana a `SOCI.id`. `NOT NULL`. |
+| `CARNET` | `data_emissio` | `DATE` | Data d’emissió. `NOT NULL`. |
+
+Crea les entitats `Soci` i `Carnet`. Des del carnet s’ha de poder consultar el titular i, des del soci, el seu carnet si en té. Anomena `dataEmissio` el camp Java de la data.
+
+Explica quin valor identifica el carnet i en quina classe es declara el vincle.
+
+### Solució
+
+`Carnet.soci` controla el vincle perquè `CARNET.soci_id` és la columna que apunta a `SOCI.id`. Eixa mateixa columna identifica el carnet. `@MapsId` indica que el soci aporta **tota la clau**. Per consultar el carnet des del soci, `mappedBy = "soci"` apunta al camp Java `Carnet.soci`.
+
+**`Soci.java`**
+
+```java
+@Entity
+@Table(name = "SOCI")
+public class Soci {
+    @Id
+    private Long id;
+
+    @Column(length = 100)
+    private String nom;
+
+    @OneToOne(mappedBy = "soci")
+    private Carnet carnet;
+
+    protected Soci() {
+    }
+}
+```
+
+**`Carnet.java`**
+
+```java
+@Entity
+@Table(name = "CARNET")
+public class Carnet {
+    @Id
+    @Column(name = "soci_id")
+    private Long id;
+
+    @MapsId
+    @OneToOne(optional = false)
+    @JoinColumn(name = "soci_id", nullable = false)
+    private Soci soci;
+
+    @Column(name = "data_emissio", nullable = false)
+    private LocalDate dataEmissio;
+
+    protected Carnet() {
     }
 }
 ```
