@@ -1,4 +1,4 @@
-# 3.2.2. Exercicis JPA. Solucions comentades
+# Exercicis de JPA. Solucions comentades dels punts 3.2.1, 3.3.1 i 3.4.1
 
 Resol estos exercicis abans de començar la pràctica de Ciutats i Franquícies. En els exercicis de codi, entrega les classes o els camps anotats que es demanen. Usa `Long` per als identificadors i inclou un constructor públic o protegit sense paràmetres en cada entitat que crees.
 
@@ -704,6 +704,8 @@ public class Carnet {
 | `USUARI_ROL` | `rol_id` | `BIGINT` | Clau forana a `ROL.id`. `NOT NULL`. Forma part de la clau primària. |
 
 La clau primària d’`USUARI_ROL` és la parella `(usuari_id, rol_id)`.
+
+> **Nota.** Com que `USUARI_ROL` només conté les dos claus foranes, podríem mapar la relació directament amb `@ManyToMany`. En este exercici representarem cada fila amb una entitat `UsuariRol` per practicar el mapatge de la clau primària composta.
 
 Crea `Usuari`, `Rol` i `UsuariRol`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
 

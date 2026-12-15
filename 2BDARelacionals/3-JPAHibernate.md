@@ -32,7 +32,7 @@ En el [tema de JDBC]({% link 2BDARelacionals/2-JDBC.md %}) preparàvem l'SQL i c
 | Un import amb huit dígits enters i dos decimals | `BigDecimal` amb `@Column(precision = 10, scale = 2)`. |
 | Una parella de columnes única | `@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"pais_id", "nom"}))`. Escriu els noms SQL. |
 | Representar una edat desconeguda | `Integer` pot valdre `null`. |
-| Representar una data | `LocalDate` per a una columna `DATE`. En el 3.3, `data_obertura` és `TEXT` i es mapa amb `String`. |
+| Representar una data | `LocalDate` per a una columna `DATE`. En el 3.5, `data_obertura` és `TEXT` i es mapa amb `String`. |
 | Guardar el nom d'una constant | `@Enumerated(EnumType.STRING)`. Per exemple, guarda `ACTIVA`. Amb `ORDINAL`, es guarda la posició de la constant. |
 | Guardar dades binàries o text llarg | `@Lob` amb `byte[]` per a dades binàries (`BLOB`) o amb `String` per a text llarg (`CLOB`). Revisa el tipus de columna del motor. |
 | Usar un camp només en Java | `@Transient`. Per exemple, `seleccionat` en un document. |
