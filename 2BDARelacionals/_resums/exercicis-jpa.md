@@ -643,13 +643,13 @@ La clau primària d’`USUARI_ROL` és la parella `(usuari_id, rol_id)`.
 
 > **Nota.** Com que `USUARI_ROL` només conté les dos claus foranes, podríem mapar la relació directament amb `@ManyToMany`. En este exercici representarem cada fila amb una entitat `UsuariRol` per practicar el mapatge de la clau primària composta.
 
-Crea les entitats `Usuari`, `Rol` i `UsuariRol` i la classe `UsuariRolId` amb els camps `usuariId` i `rolId`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
+Crea les entitats `Usuari`, `Rol` i `UsuariRol` i la classe `ClauUsuariRol` amb els camps `usuariId` i `rolId`. Des d’un usuari s’han de poder consultar les seues assignacions de rols. Des de cada assignació s’ha de poder consultar l’usuari i el rol.
 
 Explica com representes la clau primària en Java i d’on ix cada valor.
 
 ### Solució
 
-La fila d’`USUARI_ROL` s’identifica amb dos valors. `UsuariRolId` els agrupa i el camp `id` d’`UsuariRol` els incorpora com a clau amb `@EmbeddedId`. `equals()` compara els dos identificadors i `hashCode()` es calcula a partir dels mateixos valors.
+La fila d’`USUARI_ROL` s’identifica amb dos valors. `ClauUsuariRol` els agrupa i el camp `id` d’`UsuariRol` els incorpora com a clau amb `@EmbeddedId`. `equals()` compara els dos identificadors i `hashCode()` es calcula a partir dels mateixos valors.
 
 - `UsuariRol.usuari` controla la columna `usuari_id`. `@MapsId("usuariId")` indica que l’identificador de l’usuari aporta eixa part de la clau.
 - `UsuariRol.rol` controla la columna `rol_id`. `@MapsId("rolId")` indica que l’identificador del rol aporta l’altra part.
@@ -695,23 +695,23 @@ public class Rol {
 }
 ```
 
-**`UsuariRolId.java`**
+**`ClauUsuariRol.java`**
 
 ```java
 @Embeddable
-public class UsuariRolId implements Serializable {
+public class ClauUsuariRol implements Serializable {
     @Column(name = "usuari_id")
     private Long usuariId;
 
     @Column(name = "rol_id")
     private Long rolId;
 
-    public UsuariRolId() {
+    public ClauUsuariRol() {
     }
 
     @Override
     public boolean equals(Object altre) {
-        if (altre instanceof UsuariRolId clau) {
+        if (altre instanceof ClauUsuariRol clau) {
             return Objects.equals(usuariId, clau.usuariId)
                 && Objects.equals(rolId, clau.rolId);
         }
@@ -732,7 +732,7 @@ public class UsuariRolId implements Serializable {
 @Table(name = "USUARI_ROL")
 public class UsuariRol {
     @EmbeddedId
-    private UsuariRolId id = new UsuariRolId();
+    private ClauUsuariRol id = new ClauUsuariRol();
 
     @MapsId("usuariId")
     @ManyToOne(optional = false)
@@ -775,39 +775,39 @@ En l’exercici 8 del [3.3.1](../3.3.1-ExercicisRelacionsJPA.md), la matrícula 
 | `MATRICULA` | `data_matricula` | `DATE` | Data de matrícula. `NOT NULL`. |
 | `MATRICULA` | `estat` | `TEXT` | `PENDENT` o `CONFIRMADA`. `NOT NULL`. |
 
-1. Representa la clau primària de `MATRICULA` amb la classe `MatriculaId` i els camps `alumneId` i `cursId`.
+1. Representa la clau primària de `MATRICULA` amb la classe `ClauMatricula` i els camps `alumneId` i `cursId`.
 2. Mapa `Matricula` de manera que des de cada matrícula es puguen consultar l’alumne i el curs. Usa `LocalDate dataMatricula` i `EstatMatricula estat`. Guarda el nom de cada constant de l’enumeració.
 3. En `Alumne` i `Curs`, permet consultar la llista de matrícules de cadascun. Pots reutilitzar les dos entitats i l’enumeració de l’exercici 8.
 4. Explica quins valors identifiquen la matrícula de l’alumne `12` en el curs `4` i si canvien quan es confirma la matrícula.
 
 ### Solució
 
-La matrícula s’identifica amb la parella **`(12, 4)`**. En confirmar-la canvia `estat` i la clau es manté. La data i l’estat pertanyen a la matrícula i queden fora de `MatriculaId`.
+La matrícula s’identifica amb la parella **`(12, 4)`**. En confirmar-la canvia `estat` i la clau es manté. La data i l’estat pertanyen a la matrícula i queden fora de `ClauMatricula`.
 
-| Referència en `Matricula` | Camp de `MatriculaId` que indica `@MapsId` | Columna que indica `@JoinColumn` | Valor |
+| Referència en `Matricula` | Camp de `ClauMatricula` que indica `@MapsId` | Columna que indica `@JoinColumn` | Valor |
 |---|---|---|---|
 | `alumne` | `alumneId` | `alumne_id` | `12` |
 | `curs` | `cursId` | `curs_id` | `4` |
 
 En `Matricula` substituïm l’identificador autogenerat de l’exercici 8 per `@EmbeddedId`. La clau primària ja impedix repetir la parella. Les col·leccions d’`Alumne` i `Curs` es mantenen igual perquè `mappedBy` continua apuntant als camps `alumne` i `curs` de `Matricula`.
 
-**`MatriculaId.java`**
+**`ClauMatricula.java`**
 
 ```java
 @Embeddable
-public class MatriculaId implements Serializable {
+public class ClauMatricula implements Serializable {
     @Column(name = "alumne_id")
     private Long alumneId;
 
     @Column(name = "curs_id")
     private Long cursId;
 
-    public MatriculaId() {
+    public ClauMatricula() {
     }
 
     @Override
     public boolean equals(Object altre) {
-        if (altre instanceof MatriculaId clau) {
+        if (altre instanceof ClauMatricula clau) {
             return Objects.equals(alumneId, clau.alumneId)
                 && Objects.equals(cursId, clau.cursId);
         }
@@ -837,7 +837,7 @@ public enum EstatMatricula {
 @Table(name = "MATRICULA")
 public class Matricula {
     @EmbeddedId
-    private MatriculaId id = new MatriculaId();
+    private ClauMatricula id = new ClauMatricula();
 
     @MapsId("alumneId")
     @ManyToOne(optional = false)
